@@ -1,0 +1,2164 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>フィンガードラム（4小節ルーパー＆シーケンサー）</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js (Web Audio API) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        /* 中央寄せのコンパクトな●ボタンステージ（4列×3段） */
+        .drum-stage {
+            width: 100%;
+            max-width: 480px;
+            background: radial-gradient(circle at 50% 50%, #27272a 0%, #09090b 90%);
+            border: 1px solid #3f3f46;
+            border-radius: 1.5rem;
+            box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.7), 0 12px 28px rgba(0, 0, 0, 0.45);
+            padding: 1rem;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.75rem;
+            justify-items: center;
+        }
+
+        /* 叩きやすい丸い●ボタン */
+        .drum-pad {
+            position: relative;
+            width: 78px;
+            height: 78px;
+            border-radius: 9999px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            overflow: hidden;
+            transition: transform 0.06s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.06s ease;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @media (min-width: 640px) {
+            .drum-pad {
+                width: 88px;
+                height: 88px;
+            }
+        }
+
+        /* タップ時の沈み込み */
+        .drum-pad.hit {
+            transform: scale(0.9);
+        }
+
+        /* 2段目・3段目を半列分右へずらし、スネアとキックをど真ん中に配置 */
+        .shift-right {
+            left: calc(50% + 0.375rem);
+        }
+
+        /* シンバル（金属質感） */
+        .cymbal {
+            background: radial-gradient(circle at 35% 30%, #fef08a 0%, #d4af37 45%, #8f6e15 100%);
+            border: 3px solid #fef08a88;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.5), inset 0 2px 6px rgba(255,255,255,0.45);
+            color: #18181b;
+        }
+        .cymbal.hit {
+            box-shadow: 0 0 22px rgba(250, 204, 21, 0.85), inset 0 0 12px rgba(255, 255, 255, 0.7);
+        }
+
+        /* スネア・タム（白いヘッド） */
+        .drum-head {
+            background: radial-gradient(circle at 35% 30%, #ffffff 0%, #e4e4e7 55%, #a1a1aa 100%);
+            border: 4px solid #52525b;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.55), inset 0 2px 8px rgba(255,255,255,0.9);
+            color: #18181b;
+        }
+        .drum-head.hit {
+            box-shadow: 0 0 22px rgba(244, 63, 94, 0.8), inset 0 0 12px rgba(255,255,255,0.95);
+        }
+
+        /* バスドラム（低音） */
+        .kick-drum {
+            background: radial-gradient(circle at 40% 35%, #52525b 0%, #18181b 70%, #09090b 100%);
+            border: 4px solid #71717a;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.65), inset 0 2px 6px rgba(255,255,255,0.18);
+            color: #f4f4f5;
+        }
+        .kick-drum.hit {
+            box-shadow: 0 0 26px rgba(245, 158, 11, 0.85), inset 0 0 14px rgba(245, 158, 11, 0.45);
+        }
+
+        /* 波紋エフェクト */
+        @keyframes ripple {
+            0% {
+                transform: translate(-50%, -50%) scale(0.35);
+                opacity: 0.9;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1.7);
+                opacity: 0;
+            }
+        }
+        .ripple-ring {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 56px;
+            height: 56px;
+            border-radius: 9999px;
+            border: 3px solid rgba(251, 191, 36, 0.9);
+            pointer-events: none;
+            animation: ripple 0.3s ease-out forwards;
+        }
+
+        /* カスタムスクロールバー */
+        ::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #18181b;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 9999px;
+        }
+
+        /* コードボタンのアニメーション（押されたコードに向かって「次」のコードが寄ってくる） */
+        .chord-chip {
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                        background-color 0.25s ease,
+                        border-color 0.25s ease,
+                        box-shadow 0.25s ease,
+                        opacity 0.25s ease;
+            will-change: transform;
+        }
+        .chord-chip.is-suggested {
+            z-index: 20;
+            box-shadow: 0 0 18px rgba(251, 191, 36, 0.55);
+        }
+        .chord-chip.is-selected {
+            z-index: 30;
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.7);
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen flex flex-col items-center p-3 sm:p-5">
+
+    <!-- ヘッダー -->
+    <header class="w-full max-w-[820px] flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-amber-300 to-rose-400 bg-clip-text text-transparent">
+                FINGER DRUM STUDIO
+            </h1>
+            <p class="text-[11px] text-zinc-400">叩いたらスタート ・ 4小節自動リピート＆シーケンサー</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl px-3 py-1.5">
+            <button id="toggleViewBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 hover:bg-amber-400 text-zinc-950 border border-amber-300 transition cursor-pointer">
+                表示: ドラム画面
+            </button>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-zinc-300 cursor-pointer">
+                <input id="clickToggle" type="checkbox" checked class="accent-amber-400 w-3.5 h-3.5">
+                クリック音
+            </label>
+            <label class="flex items-center gap-1.5 text-xs font-semibold text-zinc-300 cursor-pointer">
+                <input id="quantizeToggle" type="checkbox" checked class="accent-amber-400 w-3.5 h-3.5">
+                クオンタイズ(8分)
+            </label>
+        </div>
+    </header>
+
+    <!-- 4小節ルーパーコントロール -->
+    <div class="w-full max-w-[820px] bg-zinc-900/90 border border-zinc-800 rounded-2xl p-2.5 sm:p-3 mb-4 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+        <div class="flex items-center gap-2">
+            <button id="stopBtn" disabled class="px-3 py-1.5 rounded-xl text-xs font-bold bg-black text-zinc-800 border border-zinc-900 cursor-default select-none">
+                停止
+            </button>
+            <button id="clearBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-800 hover:bg-rose-900/50 text-zinc-400 hover:text-rose-200 border border-zinc-700 transition cursor-pointer">
+                クリア
+            </button>
+        </div>
+
+        <div class="flex items-center gap-3 flex-1 justify-end min-w-[200px]">
+            <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold text-zinc-400">BPM</span>
+                <input id="bpmInput" type="number" min="60" max="200" value="120"
+                    class="w-14 bg-zinc-950 border border-zinc-700 rounded-lg px-2 py-1 text-xs font-bold text-amber-400 text-center focus:outline-none focus:border-amber-400">
+            </div>
+
+            <div class="flex-1 max-w-[180px] flex flex-col gap-1">
+                <div class="flex justify-between text-[10px] font-bold">
+                    <span id="loopStatus" class="text-zinc-400">待機中</span>
+                    <span id="barCounter" class="text-amber-400">Bar 1 / 4</span>
+                </div>
+                <div class="w-full h-2 bg-zinc-950 rounded-full overflow-hidden border border-zinc-800">
+                    <div id="loopProgress" class="h-full w-0 bg-gradient-to-r from-amber-500 to-rose-500 transition-[width] duration-75"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 全体記録スロット（1〜4：コード＋ドラムパターンを全部記録） -->
+    <div class="w-full max-w-[820px] bg-zinc-900/90 border border-zinc-800 rounded-2xl p-2.5 sm:p-3 mb-4 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+        <div class="flex items-center gap-1.5">
+            <span class="text-[11px] font-bold text-amber-300">💾 全体記録</span>
+            <span class="text-[10px] text-zinc-400 hidden sm:inline">（コード＋ドラム＋BPM）</span>
+        </div>
+        <div id="slotButtonsWrap" class="flex flex-wrap items-center gap-2">
+            <!-- JSで記録1〜4を生成 -->
+        </div>
+    </div>
+
+    <!-- 中央寄せの●ボタン（4列×3段・指定レイアウト） -->
+    <main id="drumStage" class="drum-stage hidden">
+        <!-- JSで各●ボタンを配置 -->
+    </main>
+
+    <!-- コード入力画面（表示切替で表示） -->
+    <section id="chordView" class="w-full max-w-[820px] bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+                <h2 class="text-sm font-bold text-zinc-100 flex flex-wrap items-center gap-1.5">
+                    <span>コード入力</span>
+                    <span class="inline-flex items-center gap-1 text-xs font-semibold text-zinc-300">
+                        （<input id="chordBarsCountInput" type="number" min="4" max="128" value="32"
+                            class="w-14 bg-zinc-950 border border-zinc-700 rounded-lg px-1.5 py-0.5 text-xs font-bold text-amber-400 text-center focus:outline-none focus:border-amber-400">小節）
+                    </span>
+                </h2>
+                <p class="text-[11px] text-zinc-400">調を選ぶと対応するコードが表示されます。上のコードを押すか、ドラッグ＆ドロップして小節に入力できます。</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="chordCopyBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer">
+                    📋 コピー
+                </button>
+                <button id="chordScissorsBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer">
+                    ✂ ハサミ OFF
+                </button>
+                <button id="chordEraserBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer">
+                    🧽 消しゴム OFF
+                </button>
+                <button id="chordClearAllBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-900/50 hover:bg-rose-800/70 text-rose-200 border border-rose-700/60 transition cursor-pointer">
+                    全クリア
+                </button>
+            </div>
+        </div>
+
+        <!-- 調（キー）選択＆対応コード一覧 -->
+        <div class="bg-zinc-950/70 border border-zinc-800 rounded-xl p-3 mb-3 flex flex-col gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+                <label for="keySelect" class="text-[11px] font-bold text-zinc-400">よく使う調:</label>
+                <select id="keySelect" class="bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1 text-xs font-bold text-amber-400 focus:outline-none focus:border-amber-400">
+                    <option value="C">Cメジャー（ハ長調）</option>
+                    <option value="G">Gメジャー（ト長調）</option>
+                    <option value="D">Dメジャー（ニ長調）</option>
+                    <option value="A">Aメジャー（イ長調）</option>
+                    <option value="F">Fメジャー（ヘ長調）</option>
+                    <option value="Bb">B♭メジャー（変ロ長調）</option>
+                    <option value="Eb">E♭メジャー（変ホ長調）</option>
+                </select>
+                <span id="keyGenreBadge" class="text-[11px] font-bold text-indigo-300">（J-POP・定番ポップス・弾き語り）</span>
+                <label for="chordToneSelect" class="ml-auto text-[11px] font-bold text-zinc-400">音色:</label>
+                <select id="chordToneSelect" class="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-xs font-bold text-emerald-400 focus:outline-none focus:border-emerald-400">
+                    <option value="synth">🎹 シンセ</option>
+                    <option value="piano">🎼 ピアノ</option>
+                    <option value="guitar">🎸 ギター</option>
+                </select>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+                <div id="diatonicChordList" class="flex flex-wrap gap-3 sm:gap-4 py-1"></div>
+                <button id="bMeloBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/50 transition cursor-pointer">
+                    🎵 Bメロ
+                </button>
+                <button id="chorusBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-pink-600/30 text-pink-300 border border-pink-500/50 transition cursor-pointer">
+                    ✨ サビ
+                </button>
+                <span id="selectedBarLabel" class="ml-auto text-[10px] font-bold text-zinc-400">入力先: 1小節目</span>
+            </div>
+        </div>
+
+        <!-- 32小節コード入力グリッド -->
+        <div id="chordBarsGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5"></div>
+    </section>
+
+    <!-- 4小節シーケンス（ドラム画面・コード画面どちらでも表示） -->
+    <section id="sequenceSection" class="w-full max-w-[820px] bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3 sm:p-4 mt-4 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-xs font-bold text-zinc-200">4小節シーケンス（8分音符 / 32ステップ）</h2>
+                <button id="playBtn" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500 transition flex items-center gap-1 cursor-pointer">
+                    <span>▶ 再生</span>
+                </button>
+                <button id="seqStopBtn" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-500 text-white border border-rose-500 transition flex items-center gap-1 cursor-pointer">
+                    <span>■ 停止</span>
+                </button>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button id="savePreset1Btn" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer">
+                    基本1に保存
+                </button>
+                <button id="loadPreset1Btn" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/60 transition cursor-pointer">
+                    基本1 読込
+                </button>
+                <button id="brushBtn" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-zinc-800 text-zinc-400 border border-zinc-700 transition flex items-center gap-1 cursor-pointer">
+                    <span>🖌 筆モード OFF</span>
+                </button>
+            </div>
+        </div>
+        <div class="overflow-x-auto pb-1">
+            <div id="sequenceGrid" class="min-w-[640px] flex flex-col gap-1"></div>
+        </div>
+    </section>
+
+    <!-- シーケンスドラム プリセット8種類（一番下に表示） -->
+    <section id="drumPresetsSection" class="w-full max-w-[820px] bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3 sm:p-4 mt-4 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+                <h2 id="drumPresetsTitle" class="text-xs font-bold text-amber-300">🥁 ドラムプリセット（8種類）</h2>
+                <button id="drumPresetModeBtn" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-zinc-800 hover:bg-zinc-700 text-emerald-300 border border-emerald-500/50 transition cursor-pointer">
+                    表示: プリセット ⇄ 保存8個
+                </button>
+                <span id="drumPresetsHint" class="text-[10px] text-zinc-400">クリックで読込 ／ 💾 で現在のリズムを上書き保存</span>
+            </div>
+            <span id="drumPresetStatus" class="text-[10px] font-bold text-emerald-400"></span>
+        </div>
+        <div id="drumPresetsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <!-- JSで8種類のプリセットボタン／保存ボタン8個を生成 -->
+        </div>
+    </section>
+
+    <footer class="w-full max-w-[820px] mt-3 text-center text-[11px] text-zinc-500">
+        PCキー: [Q] Crash / [W] Hi-Tom / [E] Low-Tom / [R] Ride / [A] HH-Open / [S] HH-Close / [D] Snare / [L] Floor / [Space] Kick
+    </footer>
+
+    <script>
+        // --- ドラムキット定義（画像ご指定の4列×3段レイアウト・下2段は半列右でスネアがど真ん中） ---
+        const KIT = [
+            { id: 'crash',    name: 'CRASH',    key: 'q', type: 'cymbal',    col: '1', row: '1', shift: false },
+            { id: 'tom_hi',   name: 'HI TOM',   key: 'w', type: 'drum-head', col: '2', row: '1', shift: false },
+            { id: 'tom_low',  name: 'LOW TOM',  key: 'e', type: 'drum-head', col: '3', row: '1', shift: false },
+            { id: 'ride',     name: 'RIDE',     key: 'r', type: 'cymbal',    col: '4', row: '1', shift: false },
+            { id: 'hh_open',  name: 'HH OPEN',  key: 'a', type: 'cymbal',    col: '1', row: '2', shift: true },
+            { id: 'snare',    name: 'SNARE',    key: 'd', type: 'drum-head', col: '2', row: '2', shift: true },
+            { id: 'floor',    name: 'FLOOR',    key: 'l', type: 'drum-head', col: '3', row: '2', shift: true },
+            { id: 'hh_close', name: 'HH CLOSE', key: 's', type: 'cymbal',    col: '1', row: '3', shift: true },
+            { id: 'kick',     name: 'KICK',     key: ' ', type: 'kick-drum', col: '2', row: '3', shift: true }
+        ];
+
+        // --- オーディオエンジン（Tone.js） ---
+        let synths = null;
+        let clickSynth = null;
+        let chordSynth = null;
+        let pianoSynth = null;
+        let guitarSynth = null;
+        let chordTone = 'synth'; // 'synth' | 'piano' | 'guitar'
+        const lastNoteTime = {};
+
+        function safeTime(id) {
+            const now = Tone.now();
+            const prev = lastNoteTime[id] || 0;
+            const t = now <= prev ? prev + 0.002 : now;
+            lastNoteTime[id] = t;
+            return t;
+        }
+
+        function initAudio() {
+            if (synths) return;
+            const limiter = new Tone.Limiter(-1).toDestination();
+
+            synths = {
+                kick: new Tone.MembraneSynth({
+                    pitchDecay: 0.05,
+                    octaves: 6,
+                    oscillator: { type: 'sine' },
+                    envelope: { attack: 0.001, decay: 0.35, sustain: 0.01, release: 0.2 }
+                }).connect(limiter),
+
+                snareNoise: new Tone.NoiseSynth({
+                    noise: { type: 'white' },
+                    envelope: { attack: 0.001, decay: 0.16, sustain: 0 }
+                }).connect(new Tone.Filter(1200, 'highpass').connect(limiter)),
+
+                snareBody: new Tone.MembraneSynth({
+                    pitchDecay: 0.02,
+                    octaves: 2,
+                    envelope: { attack: 0.001, decay: 0.1, sustain: 0 }
+                }).connect(limiter),
+
+                hh_close: new Tone.NoiseSynth({
+                    noise: { type: 'white' },
+                    envelope: { attack: 0.001, decay: 0.055, sustain: 0, release: 0.01 }
+                }).connect(new Tone.Filter(8500, 'highpass').connect(new Tone.Gain(0.85)).connect(limiter)),
+
+                hh_open: new Tone.NoiseSynth({
+                    noise: { type: 'white' },
+                    envelope: { attack: 0.001, decay: 0.35, sustain: 0.05, release: 0.1 }
+                }).connect(new Tone.Filter(7000, 'highpass').connect(new Tone.Gain(0.75)).connect(limiter)),
+
+                crash: new Tone.NoiseSynth({
+                    noise: { type: 'white' },
+                    envelope: { attack: 0.002, decay: 1.2, sustain: 0.05, release: 0.4 }
+                }).connect(new Tone.Filter(5000, 'highpass').connect(new Tone.Gain(0.85)).connect(limiter)),
+
+                ride: new Tone.NoiseSynth({
+                    noise: { type: 'white' },
+                    envelope: { attack: 0.001, decay: 0.45, sustain: 0.02, release: 0.15 }
+                }).connect(new Tone.Filter(6000, 'bandpass').connect(new Tone.Gain(1.1)).connect(limiter)),
+
+                tom_hi: new Tone.MembraneSynth({
+                    pitchDecay: 0.04, octaves: 3,
+                    envelope: { attack: 0.001, decay: 0.25, sustain: 0 }
+                }).connect(limiter),
+
+                tom_low: new Tone.MembraneSynth({
+                    pitchDecay: 0.04, octaves: 3,
+                    envelope: { attack: 0.001, decay: 0.32, sustain: 0 }
+                }).connect(limiter),
+
+                floor: new Tone.MembraneSynth({
+                    pitchDecay: 0.05, octaves: 3,
+                    envelope: { attack: 0.001, decay: 0.42, sustain: 0 }
+                }).connect(limiter)
+            };
+
+            clickSynth = new Tone.Synth({
+                oscillator: { type: 'triangle' },
+                envelope: { attack: 0.001, decay: 0.04, sustain: 0, release: 0.01 }
+            }).connect(limiter);
+
+            chordSynth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: 'triangle' },
+                envelope: { attack: 0.02, decay: 0.35, sustain: 0.35, release: 0.9 }
+            }).connect(new Tone.Gain(0.45).connect(limiter));
+
+            // ピアノ風音色（角の取れた丸くて優しいエレピ・生ピアノ寄りの音）
+            const pianoFilter = new Tone.Filter(1800, 'lowpass').connect(new Tone.Gain(0.55).connect(limiter));
+            pianoSynth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: 'sine2' },
+                envelope: { attack: 0.012, decay: 0.85, sustain: 0.18, release: 1.4 }
+            }).connect(pianoFilter);
+
+            // ギター風音色（プラック＋ローパスフィルターでアコースティック風に）
+            const guitarFilter = new Tone.Filter(2400, 'lowpass').connect(new Tone.Gain(0.55).connect(limiter));
+            guitarSynth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: 'sawtooth' },
+                envelope: { attack: 0.004, decay: 0.45, sustain: 0.08, release: 0.85 }
+            }).connect(guitarFilter);
+        }
+
+        // --- コード名から構成音を解析して鳴らす ---
+        const NOTE_MAP = {
+            'C': 0, 'C#': 1, 'D♭': 1, 'Db': 1, 'D': 2, 'D#': 3, 'E♭': 3, 'Eb': 3,
+            'E': 4, 'F': 5, 'F#': 6, 'G♭': 6, 'Gb': 6, 'G': 7, 'G#': 8, 'A♭': 8, 'Ab': 8,
+            'A': 9, 'A#': 10, 'B♭': 10, 'Bb': 10, 'B': 11
+        };
+
+        function getChordNotes(chordName) {
+            if (!chordName) return [];
+            const s = chordName.trim();
+            const match = s.match(/^([A-G][#♭b]?)(.*)$/);
+            if (!match) return [];
+            const rootStr = match[1];
+            const rest = match[2];
+            const rootSemi = NOTE_MAP[rootStr];
+            if (rootSemi === undefined) return [];
+
+            // ルート音（C3〜B3）
+            let intervals = [0, 4, 7]; // メジャー
+            if (rest.includes('m7(♭5)') || rest.includes('m7(b5)') || rest.includes('ø')) {
+                intervals = [0, 3, 6, 10];
+            } else if (rest.startsWith('m7')) {
+                intervals = [0, 3, 7, 10];
+            } else if (rest.startsWith('m') && !rest.startsWith('maj')) {
+                intervals = [0, 3, 7];
+            } else if (rest.startsWith('dim')) {
+                intervals = [0, 3, 6];
+            } else if (rest.startsWith('aug')) {
+                intervals = [0, 4, 8];
+            } else if (rest.startsWith('maj7') || rest.startsWith('M7') || rest.startsWith('△7')) {
+                intervals = [0, 4, 7, 11];
+            } else if (rest.startsWith('7')) {
+                intervals = [0, 4, 7, 10];
+            } else if (rest.startsWith('sus4')) {
+                intervals = [0, 5, 7];
+            } else if (rest.startsWith('sus2')) {
+                intervals = [0, 2, 7];
+            }
+
+            const baseMidi = 48 + rootSemi; // C3基準
+            const notes = [];
+            intervals.forEach(iv => {
+                notes.push(Tone.Frequency(baseMidi + iv, 'midi').toNote());
+            });
+            return notes;
+        }
+
+        function playChord(chordName) {
+            const notes = getChordNotes(chordName);
+            if (!notes.length) return;
+            if (Tone.context.state !== 'running') {
+                Tone.start();
+            }
+            initAudio();
+            try {
+                const now = Tone.now();
+                if (chordTone === 'guitar' && guitarSynth) {
+                    // 低音弦から高音弦へ少しずらしてギターのストローク風に演奏
+                    notes.forEach((n, idx) => {
+                        guitarSynth.triggerAttackRelease(n, '2n', now + idx * 0.028);
+                    });
+                } else if (chordTone === 'piano' && pianoSynth) {
+                    pianoSynth.triggerAttackRelease(notes, '2n', now);
+                } else if (chordSynth) {
+                    chordSynth.triggerAttackRelease(notes, '2n', now);
+                }
+            } catch (e) {
+                console.warn('Chord trigger error:', e);
+            }
+        }
+
+        function playClick(isAccent) {
+            if (!isClickEnabled || !clickSynth) return;
+            try {
+                const t = safeTime('click');
+                clickSynth.triggerAttackRelease(isAccent ? 'A5' : 'E5', '32n', t, isAccent ? 0.5 : 0.25);
+            } catch (e) {}
+        }
+
+        function playDrum(id) {
+            if (!synths) return;
+            try {
+                const t = safeTime(id);
+                switch (id) {
+                    case 'kick':
+                        synths.kick.triggerAttackRelease('C1', '8n', t);
+                        break;
+                    case 'snare':
+                        synths.snareNoise.triggerAttackRelease('16n', t);
+                        synths.snareBody.triggerAttackRelease('E3', '16n', t);
+                        break;
+                    case 'hh_close':
+                        synths.hh_close.triggerAttackRelease('32n', t);
+                        break;
+                    case 'hh_open':
+                        synths.hh_open.triggerAttackRelease('4n', t);
+                        break;
+                    case 'crash':
+                        synths.crash.triggerAttackRelease('2n', t);
+                        break;
+                    case 'ride':
+                        synths.ride.triggerAttackRelease('4n', t);
+                        break;
+                    case 'tom_hi':
+                        synths.tom_hi.triggerAttackRelease('D3', '8n', t);
+                        break;
+                    case 'tom_low':
+                        synths.tom_low.triggerAttackRelease('A2', '8n', t);
+                        break;
+                    case 'floor':
+                        synths.floor.triggerAttackRelease('F2', '8n', t);
+                        break;
+                }
+            } catch (e) {
+                console.warn('Drum trigger error:', e);
+            }
+        }
+
+        // --- 4小節ルーパー状態管理 ---
+        const TOTAL_BARS = 4;
+        const BEATS_PER_BAR = 4;
+        const STEPS_PER_BAR = 8;
+        const TOTAL_STEPS = TOTAL_BARS * STEPS_PER_BAR;
+        let bpm = 120;
+        let loopState = 'idle'; // 'idle' | 'armed' | 'recording' | 'playing'
+        let loopStartTime = 0;
+        let recordedEvents = [];
+        let rafId = null;
+        let loopSessionId = 0;
+        let lastPlayedLoopPos = -1;
+        let lastBeatIndex = -1;
+        let lastActiveStep = -1;
+        let totalElapsedBars = 0;
+        let lastPlayedChordKey = '';
+        let isClickEnabled = true;
+        let isQuantizeEnabled = true;
+
+        function getLoopDuration() {
+            return (60 / bpm) * BEATS_PER_BAR * TOTAL_BARS;
+        }
+
+        function quantizeTime(offsetSec) {
+            if (!isQuantizeEnabled) return offsetSec;
+            const stepDur = (60 / bpm) / 2;
+            const loopDur = getLoopDuration();
+            const q = Math.round(offsetSec / stepDur) * stepDur;
+            return q >= loopDur ? 0 : q;
+        }
+
+        function updateLooperUI(elapsedSec) {
+            const statusEl = document.getElementById('loopStatus');
+            const barEl = document.getElementById('barCounter');
+            const progEl = document.getElementById('loopProgress');
+            const playBtn = document.getElementById('playBtn');
+
+            const loopDur = getLoopDuration();
+            const pct = loopState === 'idle' ? 0 : Math.min(100, (elapsedSec / loopDur) * 100);
+            progEl.style.width = `${pct}%`;
+
+            const currentBar = Math.min(TOTAL_BARS, Math.floor((elapsedSec / loopDur) * TOTAL_BARS) + 1);
+            barEl.textContent = `Bar ${currentBar} / ${TOTAL_BARS}`;
+
+            if (loopState === 'recording') {
+                statusEl.textContent = `録音中 (${TOTAL_BARS}小節)`;
+                statusEl.className = 'text-rose-400';
+            } else if (loopState === 'playing') {
+                statusEl.textContent = 'リピート再生中';
+                statusEl.className = 'text-emerald-400';
+            } else {
+                statusEl.textContent = '待機中';
+                statusEl.className = 'text-zinc-400';
+            }
+
+            if (playBtn) {
+                playBtn.innerHTML = '<span>▶ 再生</span>';
+                playBtn.className = 'px-3 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500 transition flex items-center gap-1 cursor-pointer';
+            }
+        }
+
+        function startLoopEngine() {
+            if (rafId) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+            const currentSession = ++loopSessionId;
+
+            function tick() {
+                if (currentSession !== loopSessionId || (loopState !== 'recording' && loopState !== 'playing')) {
+                    rafId = null;
+                    return;
+                }
+
+                const now = Tone.now();
+                const loopDur = getLoopDuration();
+                let elapsed = now - loopStartTime;
+
+                if (elapsed >= loopDur) {
+                    loopStartTime += loopDur;
+                    elapsed = elapsed % loopDur;
+                    totalElapsedBars += TOTAL_BARS;
+                    lastPlayedLoopPos = -0.001;
+                    lastBeatIndex = -1;
+                    if (loopState === 'recording') {
+                        loopState = 'playing';
+                    }
+                }
+
+                // コード再生（入力済みの最終小節までを自動ループ・2/4分割にも対応）
+                let lastFilledBar = 0;
+                for (let b = TOTAL_CHORD_BARS; b >= 1; b--) {
+                    const st = chordBarsState[b - 1];
+                    if (st && st.chords.slice(0, st.divisions).some(c => c && c.trim() !== '')) {
+                        lastFilledBar = b;
+                        break;
+                    }
+                }
+                if (lastFilledBar > 0) {
+                    const chordLoopBars = Math.max(TOTAL_BARS, Math.ceil(lastFilledBar / TOTAL_BARS) * TOTAL_BARS);
+                    const barDur = (60 / bpm) * BEATS_PER_BAR;
+                    const barInLoop = Math.floor(elapsed / barDur);
+                    const currentChordBar = ((totalElapsedBars + barInLoop) % chordLoopBars) + 1;
+                    const barPos = (elapsed % barDur) / barDur;
+                    const st = chordBarsState[currentChordBar - 1];
+                    const div = st ? st.divisions : 1;
+                    const slotIdx = Math.min(div - 1, Math.floor(barPos * div));
+                    const chordKey = `${totalElapsedBars + barInLoop}-${slotIdx}`;
+                    if (chordKey !== lastPlayedChordKey) {
+                        lastPlayedChordKey = chordKey;
+                        const chordName = st && st.chords[slotIdx] ? st.chords[slotIdx].trim() : '';
+                        if (chordName) {
+                            playChord(chordName);
+                        }
+                        highlightPlayingChord(currentChordBar, slotIdx);
+                    }
+                }
+
+                const beatDur = 60 / bpm;
+                const currentBeat = Math.floor(elapsed / beatDur);
+                if (currentBeat !== lastBeatIndex && currentBeat < TOTAL_BARS * BEATS_PER_BAR) {
+                    playClick(currentBeat % BEATS_PER_BAR === 0);
+                    lastBeatIndex = currentBeat;
+                }
+
+                for (let i = 0; i < recordedEvents.length; i++) {
+                    const ev = recordedEvents[i];
+                    if (ev.time > lastPlayedLoopPos && ev.time <= elapsed) {
+                        const el = document.getElementById(`drum-${ev.id}`);
+                        if (el) triggerHitVisualAndSound(ev.id, el);
+                    }
+                }
+
+                const stepDur = (60 / bpm) / 2;
+                const currentStep = Math.floor(elapsed / stepDur) % TOTAL_STEPS;
+                if (currentStep !== lastActiveStep) {
+                    updatePlayhead(currentStep);
+                    lastActiveStep = currentStep;
+                }
+
+                lastPlayedLoopPos = elapsed;
+                updateLooperUI(elapsed);
+                if (currentSession === loopSessionId && (loopState === 'recording' || loopState === 'playing')) {
+                    rafId = requestAnimationFrame(tick);
+                } else {
+                    rafId = null;
+                }
+            }
+
+            rafId = requestAnimationFrame(tick);
+        }
+
+        // --- ●ボタンUI生成 ---
+        function buildKit() {
+            const stage = document.getElementById('drumStage');
+            stage.innerHTML = '';
+
+            KIT.forEach(item => {
+                const el = document.createElement('button');
+                el.id = `drum-${item.id}`;
+                el.type = 'button';
+                el.className = `drum-pad ${item.type}${item.shift ? ' shift-right' : ''}`;
+                el.style.gridColumn = item.col;
+                el.style.gridRow = item.row;
+
+                const keyLabel = item.key === ' ' ? 'SPACE' : item.key.toUpperCase();
+                el.innerHTML = `
+                    <span class="text-[11px] sm:text-xs font-extrabold tracking-tight drop-shadow-sm pointer-events-none leading-tight text-center">${item.name}</span>
+                    <span class="text-[9px] opacity-70 font-bold pointer-events-none mt-0.5">[${keyLabel}]</span>
+                `;
+
+                const onHit = (e) => {
+                    e.preventDefault();
+                    triggerHit(item.id, el);
+                };
+                el.addEventListener('pointerdown', onHit);
+
+                stage.appendChild(el);
+            });
+        }
+
+        function triggerHitVisualAndSound(id, el) {
+            playDrum(id);
+
+            el.classList.remove('hit');
+            void el.offsetWidth;
+            el.classList.add('hit');
+            setTimeout(() => el.classList.remove('hit'), 100);
+
+            const ripple = document.createElement('div');
+            ripple.className = 'ripple-ring';
+            el.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 300);
+        }
+
+        function triggerHit(id, el) {
+            if (Tone.context.state !== 'running') {
+                Tone.start();
+            }
+            initAudio();
+
+            if (loopState === 'recording' || loopState === 'playing') {
+                const loopDur = getLoopDuration();
+                const rawOffset = (Tone.now() - loopStartTime) % loopDur;
+                const offset = quantizeTime(rawOffset);
+
+                const isDuplicate = recordedEvents.some(ev => ev.id === id && Math.abs(ev.time - offset) < 0.01);
+                if (!isDuplicate) {
+                    recordedEvents.push({ time: offset, id });
+                    recordedEvents.sort((a, b) => a.time - b.time);
+                    renderSequenceGrid();
+                }
+            }
+
+            triggerHitVisualAndSound(id, el);
+        }
+
+        // --- キーボード操作 ---
+        window.addEventListener('keydown', (e) => {
+            if (e.repeat) return;
+            if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+            const key = e.key.toLowerCase();
+            const item = KIT.find(k => k.key === key);
+            if (item) {
+                e.preventDefault();
+                const el = document.getElementById(`drum-${item.id}`);
+                if (el) triggerHit(item.id, el);
+            }
+        });
+
+        // --- ボタン操作 ---
+        function stopPlayback() {
+            loopSessionId++;
+            loopState = 'idle';
+            if (rafId !== null) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+            }
+            // シンバルやクリック音の残りも即座にリリースして止める
+            try {
+                if (synths) {
+                    Object.values(synths).forEach(s => {
+                        if (s && typeof s.triggerRelease === 'function') {
+                            try { s.triggerRelease(); } catch (e) {}
+                        }
+                    });
+                }
+                if (clickSynth && typeof clickSynth.triggerRelease === 'function') {
+                    try { clickSynth.triggerRelease(); } catch (e) {}
+                }
+            } catch (e) {}
+
+            lastPlayedLoopPos = -1;
+            lastBeatIndex = -1;
+            lastActiveStep = -1;
+            totalElapsedBars = 0;
+            lastPlayedChordKey = '';
+            highlightPlayingChord(-1, -1);
+            updatePlayhead(-1);
+            updateLooperUI(0);
+        }
+
+        function togglePlayStop(e) {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            if (loopState === 'playing' || loopState === 'recording') {
+                stopPlayback();
+                return;
+            }
+            if (Tone.context.state !== 'running') {
+                Tone.start();
+            }
+            initAudio();
+            loopState = 'playing';
+            loopStartTime = Tone.now();
+            lastPlayedLoopPos = -0.001;
+            lastBeatIndex = -1;
+            lastActiveStep = -1;
+            totalElapsedBars = 0;
+            lastPlayedChordKey = '';
+            updateLooperUI(0);
+            startLoopEngine();
+        }
+
+        document.getElementById('playBtn').addEventListener('click', togglePlayStop);
+
+        document.getElementById('seqStopBtn').addEventListener('click', (e) => {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            stopPlayback();
+        });
+
+        document.getElementById('stopBtn').addEventListener('click', (e) => {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            stopPlayback();
+        });
+
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            stopPlayback();
+            recordedEvents = [];
+            renderSequenceGrid();
+        });
+
+        document.getElementById('bpmInput').addEventListener('change', (e) => {
+            const val = parseInt(e.target.value, 10);
+            if (!isNaN(val)) {
+                const oldBpm = bpm;
+                bpm = Math.max(60, Math.min(200, val));
+                e.target.value = bpm;
+                if (oldBpm !== bpm && recordedEvents.length > 0) {
+                    const ratio = oldBpm / bpm;
+                    recordedEvents = recordedEvents.map(ev => ({
+                        id: ev.id,
+                        time: ev.time * ratio
+                    }));
+                    renderSequenceGrid();
+                }
+            }
+        });
+
+        // --- プリセット「基本1」保存・読み込み（初期内蔵パターン付き） ---
+        const PRESET_KEY_1 = 'finger_drum_preset_basic_1';
+        const DEFAULT_PRESET_1 = {
+            bpm: 120,
+            steps: [
+                // 1小節目〜4小節目：定番の8ビート（HH 8分音符・Snare 2/4拍目・Kick 1/3拍目＆裏）
+                ...Array.from({ length: TOTAL_STEPS }, (_, s) => ({ id: 'hh_close', step: s })),
+                ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })),
+                ...[0, 4, 8, 12, 16, 20, 24, 28, 31].map(step => ({ id: 'kick', step })),
+                { id: 'crash', step: 0 }
+            ]
+        };
+
+        function getPreset1Data() {
+            const raw = localStorage.getItem(PRESET_KEY_1);
+            if (!raw) return DEFAULT_PRESET_1;
+            try {
+                return JSON.parse(raw);
+            } catch (e) {
+                return DEFAULT_PRESET_1;
+            }
+        }
+
+        function updatePresetBtnLabel() {
+            const loadBtn = document.getElementById('loadPreset1Btn');
+            if (!loadBtn) return;
+            loadBtn.classList.remove('opacity-50');
+            loadBtn.title = '「基本1」のリズムをセットします';
+        }
+
+        document.getElementById('savePreset1Btn').addEventListener('click', () => {
+            const stepDur = (60 / bpm) / 2;
+            const steps = recordedEvents.map(ev => ({
+                id: ev.id,
+                step: Math.round(ev.time / stepDur) % TOTAL_STEPS
+            }));
+            localStorage.setItem(PRESET_KEY_1, JSON.stringify({ bpm, steps }));
+            const saveBtn = document.getElementById('savePreset1Btn');
+            const orig = saveBtn.textContent;
+            saveBtn.textContent = '✓ 保存しました';
+            setTimeout(() => { saveBtn.textContent = orig; }, 1200);
+        });
+
+        document.getElementById('loadPreset1Btn').addEventListener('click', () => {
+            const data = getPreset1Data();
+            if (!data) return;
+            bpm = data.bpm || 120;
+            const bpmEl = document.getElementById('bpmInput');
+            if (bpmEl) bpmEl.value = bpm;
+            const stepDur = (60 / bpm) / 2;
+            recordedEvents = (data.steps || []).map(item => ({
+                id: item.id,
+                time: item.step * stepDur
+            }));
+            recordedEvents.sort((a, b) => a.time - b.time);
+            renderSequenceGrid();
+            const loadBtn = document.getElementById('loadPreset1Btn');
+            const orig = loadBtn.textContent;
+            loadBtn.textContent = '✓ 読込完了';
+            setTimeout(() => { loadBtn.textContent = orig; }, 1000);
+        });
+
+        // --- シーケンスドラム プリセット8種類（読込＆上書き保存） ---
+        const DRUM_PRESET_PREFIX = 'finger_drum_seq_preset_';
+        const DRUM_USER_SLOT_PREFIX = 'finger_drum_user_slot_';
+        let drumBottomViewMode = 'presets'; // 'presets' | 'slots'
+        const DEFAULT_DRUM_PRESETS = [
+            {
+                name: '1. 王道8ビート',
+                bpm: 120,
+                steps: [
+                    ...Array.from({ length: TOTAL_STEPS }, (_, s) => ({ id: 'hh_close', step: s })),
+                    ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })),
+                    ...[0, 4, 8, 12, 16, 20, 24, 28, 31].map(step => ({ id: 'kick', step })),
+                    { id: 'crash', step: 0 }
+                ]
+            },
+            {
+                name: '2. 4つ打ちダンス',
+                bpm: 126,
+                steps: [
+                    ...[0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30].map(step => ({ id: 'kick', step })),
+                    ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })),
+                    ...[1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31].map(step => ({ id: 'hh_open', step })),
+                    { id: 'crash', step: 0 }
+                ]
+            },
+            {
+                name: '3. ロック・ドライヴ',
+                bpm: 138,
+                steps: [
+                    ...Array.from({ length: TOTAL_STEPS }, (_, s) => ({ id: 'hh_open', step: s })),
+                    ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })),
+                    ...[0, 3, 4, 8, 11, 12, 16, 19, 20, 24, 27, 28].map(step => ({ id: 'kick', step })),
+                    { id: 'crash', step: 0 }, { id: 'crash', step: 16 }
+                ]
+            },
+            {
+                name: '4. バラード',
+                bpm: 78,
+                steps: [
+                    ...[0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30].map(step => ({ id: 'ride', step })),
+                    ...[4, 12, 20, 28].map(step => ({ id: 'snare', step })),
+                    ...[0, 7, 8, 16, 23, 24].map(step => ({ id: 'kick', step })),
+                    { id: 'crash', step: 0 }
+                ]
+            },
+            {
+                name: '5. 疾走パンク',
+                bpm: 165,
+                steps: [
+                    ...Array.from({ length: TOTAL_STEPS }, (_, s) => ({ id: 'hh_close', step: s })),
+                    ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })),
+                    ...[0, 3, 4, 7, 8, 11, 12, 15, 16, 19, 20, 23, 24, 27, 28, 31].map(step => ({ id: 'kick', step })),
+                    { id: 'crash', step: 0 }
+                ]
+            },
+            {
+                name: '6. シティポップ',
+                bpm: 112,
+                steps: [
+                    ...Array.from({ length: TOTAL_STEPS }, (_, s) => ({ id: 'hh_close', step: s })),
+                    ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })),
+                    ...[0, 5, 8, 13, 16, 21, 24, 29].map(step => ({ id: 'kick', step })),
+                    { id: 'hh_open', step: 15 }, { id: 'hh_open', step: 31 }
+                ]
+            },
+            {
+                name: '7. タム・グルーヴ',
+                bpm: 118,
+                steps: [
+                    ...[0, 8, 16, 24].map(step => ({ id: 'kick', step })),
+                    ...[2, 10, 18, 26].map(step => ({ id: 'floor', step })),
+                    ...[4, 12, 20, 28].map(step => ({ id: 'tom_low', step })),
+                    ...[6, 14, 22, 30].map(step => ({ id: 'tom_hi', step })),
+                    ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })),
+                    { id: 'crash', step: 0 }
+                ]
+            },
+            {
+                name: '8. シンプル4拍',
+                bpm: 100,
+                steps: [
+                    ...[0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30].map(step => ({ id: 'hh_close', step })),
+                    ...[4, 12, 20, 28].map(step => ({ id: 'snare', step })),
+                    ...[0, 8, 16, 24].map(step => ({ id: 'kick', step }))
+                ]
+            }
+        ];
+
+        function getDrumPresetData(index) {
+            const raw = localStorage.getItem(DRUM_PRESET_PREFIX + index);
+            if (!raw) return DEFAULT_DRUM_PRESETS[index];
+            try {
+                return JSON.parse(raw);
+            } catch (e) {
+                return DEFAULT_DRUM_PRESETS[index];
+            }
+        }
+
+        function flashDrumPresetStatus(text) {
+            const st = document.getElementById('drumPresetStatus');
+            if (!st) return;
+            st.textContent = text;
+            setTimeout(() => { if (st.textContent === text) st.textContent = ''; }, 1400);
+        }
+
+        function applyDrumPatternData(data) {
+            bpm = data.bpm || 120;
+            const bpmEl = document.getElementById('bpmInput');
+            if (bpmEl) bpmEl.value = bpm;
+            const stepDur = (60 / bpm) / 2;
+            recordedEvents = (data.steps || []).map(item => ({
+                id: item.id,
+                time: item.step * stepDur
+            }));
+            recordedEvents.sort((a, b) => a.time - b.time);
+            renderSequenceGrid();
+        }
+
+        function renderDrumPresets() {
+            const grid = document.getElementById('drumPresetsGrid');
+            const titleEl = document.getElementById('drumPresetsTitle');
+            const hintEl = document.getElementById('drumPresetsHint');
+            const modeBtn = document.getElementById('drumPresetModeBtn');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            if (drumBottomViewMode === 'slots') {
+                if (titleEl) titleEl.textContent = '💾 ドラム保存スロット（8個）';
+                if (hintEl) hintEl.textContent = 'クリックで読込（未保存なら保存）／ 💾 で上書き保存';
+                if (modeBtn) modeBtn.textContent = '表示: 保存8個 ⇄ プリセット';
+
+                for (let idx = 0; idx < 8; idx++) {
+                    const raw = localStorage.getItem(DRUM_USER_SLOT_PREFIX + idx);
+                    const hasData = !!raw;
+                    let data = null;
+                    if (hasData) {
+                        try { data = JSON.parse(raw); } catch (e) { data = null; }
+                    }
+
+                    const card = document.createElement('div');
+                    card.className = 'flex items-center rounded-xl overflow-hidden border ' +
+                        (data ? 'border-emerald-500/70 bg-emerald-950/35' : 'border-zinc-700 bg-zinc-950');
+
+                    const loadBtn = document.createElement('button');
+                    loadBtn.type = 'button';
+                    loadBtn.className = 'flex-1 px-2.5 py-2 text-left text-[11px] font-bold hover:bg-zinc-800/80 transition cursor-pointer truncate ' +
+                        (data ? 'text-emerald-300' : 'text-zinc-400');
+                    loadBtn.textContent = data ? `保存${idx + 1} ● (BPM ${data.bpm || 120})` : `保存${idx + 1}（空）`;
+                    loadBtn.title = data ? `保存${idx + 1} を読み込む` : `現在のリズムを保存${idx + 1}に保存`;
+                    loadBtn.addEventListener('click', () => {
+                        if (data) {
+                            applyDrumPatternData(data);
+                            flashDrumPresetStatus(`保存${idx + 1} を読込`);
+                        } else {
+                            const stepDur = (60 / bpm) / 2;
+                            const steps = recordedEvents.map(ev => ({
+                                id: ev.id,
+                                step: Math.round(ev.time / stepDur) % TOTAL_STEPS
+                            }));
+                            localStorage.setItem(DRUM_USER_SLOT_PREFIX + idx, JSON.stringify({ bpm, steps }));
+                            renderDrumPresets();
+                            flashDrumPresetStatus(`保存${idx + 1} に保存`);
+                        }
+                    });
+
+                    const saveBtn = document.createElement('button');
+                    saveBtn.type = 'button';
+                    saveBtn.className = 'px-2 py-2 text-[11px] border-l border-zinc-700/80 text-amber-300 hover:bg-amber-500/20 transition cursor-pointer';
+                    saveBtn.textContent = '💾';
+                    saveBtn.title = `現在のリズムを保存${idx + 1}に上書き保存`;
+                    saveBtn.addEventListener('click', () => {
+                        const stepDur = (60 / bpm) / 2;
+                        const steps = recordedEvents.map(ev => ({
+                            id: ev.id,
+                            step: Math.round(ev.time / stepDur) % TOTAL_STEPS
+                        }));
+                        localStorage.setItem(DRUM_USER_SLOT_PREFIX + idx, JSON.stringify({ bpm, steps }));
+                        renderDrumPresets();
+                        flashDrumPresetStatus(`保存${idx + 1} に上書き保存`);
+                    });
+
+                    card.appendChild(loadBtn);
+                    card.appendChild(saveBtn);
+                    grid.appendChild(card);
+                }
+                return;
+            }
+
+            if (titleEl) titleEl.textContent = '🥁 ドラムプリセット（8種類）';
+            if (hintEl) hintEl.textContent = 'クリックで読込 ／ 💾 で現在のリズムを上書き保存';
+            if (modeBtn) modeBtn.textContent = '表示: プリセット ⇄ 保存8個';
+
+            DEFAULT_DRUM_PRESETS.forEach((def, idx) => {
+                const isCustom = !!localStorage.getItem(DRUM_PRESET_PREFIX + idx);
+                const data = getDrumPresetData(idx);
+
+                const card = document.createElement('div');
+                card.className = 'flex items-center rounded-xl overflow-hidden border ' +
+                    (isCustom ? 'border-amber-500/70 bg-amber-950/30' : 'border-zinc-700 bg-zinc-950');
+
+                const loadBtn = document.createElement('button');
+                loadBtn.type = 'button';
+                loadBtn.className = 'flex-1 px-2.5 py-2 text-left text-[11px] font-bold hover:bg-zinc-800/80 transition cursor-pointer truncate ' +
+                    (isCustom ? 'text-amber-300' : 'text-zinc-200');
+                loadBtn.textContent = isCustom ? `${data.name || def.name} *` : def.name;
+                loadBtn.title = `${loadBtn.textContent} (BPM ${data.bpm || 120}) を読み込む`;
+                loadBtn.addEventListener('click', () => {
+                    applyDrumPatternData(data);
+                    flashDrumPresetStatus(`「${def.name}」を読込`);
+                });
+
+                const saveBtn = document.createElement('button');
+                saveBtn.type = 'button';
+                saveBtn.className = 'px-2 py-2 text-[11px] border-l border-zinc-700/80 text-amber-300 hover:bg-amber-500/20 transition cursor-pointer';
+                saveBtn.textContent = '💾';
+                saveBtn.title = `現在のリズムを「${def.name}」に上書き保存`;
+                saveBtn.addEventListener('click', () => {
+                    const stepDur = (60 / bpm) / 2;
+                    const steps = recordedEvents.map(ev => ({
+                        id: ev.id,
+                        step: Math.round(ev.time / stepDur) % TOTAL_STEPS
+                    }));
+                    localStorage.setItem(DRUM_PRESET_PREFIX + idx, JSON.stringify({
+                        name: def.name,
+                        bpm,
+                        steps
+                    }));
+                    renderDrumPresets();
+                    flashDrumPresetStatus(`「${def.name}」に保存`);
+                });
+
+                card.appendChild(loadBtn);
+                card.appendChild(saveBtn);
+                grid.appendChild(card);
+            });
+        }
+
+        document.getElementById('drumPresetModeBtn').addEventListener('click', () => {
+            drumBottomViewMode = drumBottomViewMode === 'presets' ? 'slots' : 'presets';
+            renderDrumPresets();
+        });
+
+        // 全体記録スロット 1〜4（コード＋ドラム＋BPM＋調を全部記録・読込）
+        const SONG_SLOT_PREFIX = 'finger_drum_song_slot_';
+
+        function hasSongSlot(slot) {
+            return !!localStorage.getItem(SONG_SLOT_PREFIX + slot);
+        }
+
+        function saveSongSlot(slot) {
+            const stepDur = (60 / bpm) / 2;
+            const drumSteps = recordedEvents.map(ev => ({
+                id: ev.id,
+                step: Math.round(ev.time / stepDur) % TOTAL_STEPS
+            }));
+            const keySel = document.getElementById('keySelect');
+            const payload = {
+                bpm,
+                key: keySel ? keySel.value : 'C',
+                chordBarsCount: TOTAL_CHORD_BARS,
+                drumSteps,
+                chordBarsState: chordBarsState.slice(0, TOTAL_CHORD_BARS).map(bar => ({
+                    divisions: bar.divisions,
+                    chords: [...bar.chords]
+                })),
+                savedAt: Date.now()
+            };
+            localStorage.setItem(SONG_SLOT_PREFIX + slot, JSON.stringify(payload));
+            renderSongSlots(`記録${slot}に保存!`);
+        }
+
+        function loadSongSlot(slot) {
+            const raw = localStorage.getItem(SONG_SLOT_PREFIX + slot);
+            if (!raw) return;
+            let data;
+            try {
+                data = JSON.parse(raw);
+            } catch (e) {
+                return;
+            }
+            bpm = data.bpm || 120;
+            const bpmEl = document.getElementById('bpmInput');
+            if (bpmEl) bpmEl.value = bpm;
+
+            const stepDur = (60 / bpm) / 2;
+            recordedEvents = (data.drumSteps || []).map(item => ({
+                id: item.id,
+                time: item.step * stepDur
+            }));
+            recordedEvents.sort((a, b) => a.time - b.time);
+            renderSequenceGrid();
+
+            if (Array.isArray(data.chordBarsState) && data.chordBarsState.length > 0) {
+                TOTAL_CHORD_BARS = Math.max(4, Math.min(128, data.chordBarsCount || data.chordBarsState.length));
+                const countEl = document.getElementById('chordBarsCountInput');
+                if (countEl) countEl.value = TOTAL_CHORD_BARS;
+                ensureChordBarsCapacity(TOTAL_CHORD_BARS);
+                data.chordBarsState.forEach((bar, idx) => {
+                    chordBarsState[idx] = {
+                        divisions: bar.divisions || 1,
+                        chords: Array.isArray(bar.chords) ? [...bar.chords, '', '', '', ''].slice(0, 4) : ['', '', '', '']
+                    };
+                });
+            }
+            const keySel = document.getElementById('keySelect');
+            if (keySel && data.key && KEY_DATA[data.key]) {
+                keySel.value = data.key;
+                renderKeyChords(data.key);
+            }
+            activeChordBar = 1;
+            activeChordSlot = 0;
+            buildChordBars();
+            updateActiveBarUI();
+            renderSongSlots(`記録${slot}を読込!`);
+        }
+
+        function renderSongSlots(flashMsg) {
+            const wrap = document.getElementById('slotButtonsWrap');
+            if (!wrap) return;
+            wrap.innerHTML = '';
+
+            for (let slot = 1; slot <= 4; slot++) {
+                const exists = hasSongSlot(slot);
+                const group = document.createElement('div');
+                group.className = 'flex items-center rounded-lg overflow-hidden border ' + (exists ? 'border-emerald-500/70 bg-emerald-950/40' : 'border-zinc-700 bg-zinc-950');
+
+                const loadBtn = document.createElement('button');
+                loadBtn.type = 'button';
+                loadBtn.className = 'px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ' + (exists ? 'text-emerald-300 hover:bg-emerald-600/30' : 'text-zinc-400 hover:bg-zinc-800');
+                loadBtn.textContent = exists ? `記録${slot} ●` : `記録${slot}`;
+                loadBtn.title = exists ? `記録${slot}（コード＋ドラム）を読み込む` : `現在の内容を記録${slot}に保存する`;
+                loadBtn.addEventListener('click', () => {
+                    if (exists) {
+                        loadSongSlot(slot);
+                    } else {
+                        saveSongSlot(slot);
+                    }
+                });
+
+                const saveIconBtn = document.createElement('button');
+                saveIconBtn.type = 'button';
+                saveIconBtn.className = 'px-1.5 py-1 text-[10px] font-bold border-l border-zinc-700/80 text-amber-300 hover:bg-amber-500/20 transition cursor-pointer';
+                saveIconBtn.textContent = '💾';
+                saveIconBtn.title = `現在の内容を記録${slot}に上書き保存`;
+                saveIconBtn.addEventListener('click', () => saveSongSlot(slot));
+
+                group.appendChild(loadBtn);
+                group.appendChild(saveIconBtn);
+                wrap.appendChild(group);
+            }
+
+            if (flashMsg) {
+                const msg = document.createElement('span');
+                msg.className = 'text-[10px] font-bold text-amber-300 ml-1';
+                msg.textContent = flashMsg;
+                wrap.appendChild(msg);
+                setTimeout(() => { if (msg.parentNode) msg.remove(); }, 1200);
+            }
+        }
+
+        let TOTAL_CHORD_BARS = 32;
+        let activeChordBar = 1;
+        let activeChordSlot = 0; // 0: 前半（または全体）, 1: 後半
+        let lastSelectedChordIdx = null;
+        let isBMeloHighlight = false;
+        let isChorusHighlight = false;
+        let isChordEraserMode = false;
+        let isChordScissorsMode = false;
+        let isChordCopyMode = false;
+        let selectedCopyStartBar = null; // コピー開始小節（1〜TOTAL_CHORD_BARS）
+        let selectedCopyEndBar = null;   // コピー終了小節（1〜TOTAL_CHORD_BARS）
+        let chordBarsState = Array.from({ length: TOTAL_CHORD_BARS }, () => ({
+            divisions: 1, // 1, 2, 4
+            chords: ['', '', '', '']
+        }));
+
+        function ensureChordBarsCapacity(targetCount) {
+            while (chordBarsState.length < targetCount) {
+                chordBarsState.push({ divisions: 1, chords: ['', '', '', ''] });
+            }
+        }
+
+        // --- 画面切替（ドラム画面 ⇄ コード入力画面） ---
+        const toggleViewBtn = document.getElementById('toggleViewBtn');
+        const drumStage = document.getElementById('drumStage');
+        const chordView = document.getElementById('chordView');
+        let isChordView = true;
+
+        toggleViewBtn.addEventListener('click', () => {
+            isChordView = !isChordView;
+            if (isChordView) {
+                drumStage.classList.add('hidden');
+                chordView.classList.remove('hidden');
+                toggleViewBtn.textContent = '表示: ドラム画面';
+            } else {
+                drumStage.classList.remove('hidden');
+                chordView.classList.add('hidden');
+                toggleViewBtn.textContent = '表示: コード画面';
+            }
+        });
+
+        // --- 調（キー）ごとのダイアトニックコードとジャンル例 ---
+        const KEY_DATA = {
+            C:  { example: '（J-POP・定番ポップス・弾き語り）', chords: ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bm7(♭5)', 'Cmaj7', 'Fmaj7', 'G7', 'E7'] },
+            G:  { example: '（ロック・アコースティック・フォーク）', chords: ['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F#m7(♭5)', 'Gmaj7', 'Cmaj7', 'D7', 'B7'] },
+            D:  { example: '（バンド・疾走系・明るいポップス）', chords: ['D', 'Em', 'F#m', 'G', 'A', 'Bm', 'C#m7(♭5)', 'Dmaj7', 'Gmaj7', 'A7', 'F#7'] },
+            A:  { example: '（ギターロック・カントリー・爽やか系）', chords: ['A', 'Bm', 'C#m', 'D', 'E', 'F#m', 'G#m7(♭5)', 'Amaj7', 'Dmaj7', 'E7', 'C#7'] },
+            F:  { example: '（バラード・優しいポップス・ピアノ）', chords: ['F', 'Gm', 'Am', 'B♭', 'C', 'Dm', 'Em7(♭5)', 'Fmaj7', 'B♭maj7', 'C7', 'A7'] },
+            Bb: { example: '（ジャズ・シティポップ・ブラス系）', chords: ['B♭', 'Cm', 'Dm', 'E♭', 'F', 'Gm', 'Am7(♭5)', 'B♭maj7', 'E♭maj7', 'F7', 'D7'] },
+            Eb: { example: '（R&B・ソウル・しっとりバラード）', chords: ['E♭', 'Fm', 'Gm', 'A♭', 'B♭', 'Cm', 'Dm7(♭5)', 'E♭maj7', 'A♭maj7', 'B♭7', 'G7'] }
+        };
+
+        // 押したコード（度数インデックス 0=I〜10=III7）の次に続きやすい定番コード
+        const NEXT_CHORD_SUGGESTIONS = {
+            0:  [3, 4, 5],  // I -> IV, V, vi
+            1:  [4, 0, 5],  // ii -> V, I, vi
+            2:  [5, 3, 1],  // iii -> vi, IV, ii
+            3:  [4, 0, 1],  // IV -> V, I, ii
+            4:  [0, 5, 3],  // V -> I, vi, IV
+            5:  [3, 1, 4],  // vi -> IV, ii, V
+            6:  [0, 2, 5],  // vii° -> I, iii, vi
+            7:  [8, 9, 5],  // Imaj7 -> IVmaj7, V7, vi
+            8:  [9, 7, 2],  // IVmaj7 -> V7, Imaj7, iii
+            9:  [0, 7, 5],  // V7 -> I, Imaj7, vi
+            10: [5, 3, 1]   // III7 -> vi, IV, ii
+        };
+
+        function buildChordBars() {
+            const grid = document.getElementById('chordBarsGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            for (let b = 1; b <= TOTAL_CHORD_BARS; b++) {
+                const state = chordBarsState[b - 1];
+                const wrap = document.createElement('div');
+                wrap.className = 'flex flex-col gap-0.5';
+
+                const label = document.createElement('label');
+                label.className = 'text-[9px] font-bold text-amber-400/90 flex items-center justify-between';
+                label.innerHTML = `<span></span>${state.divisions > 1 ? `<span class="text-[8px] text-sky-400">✂${state.divisions}分割</span>` : ''}`;
+                if (state.divisions > 1) {
+                    wrap.appendChild(label);
+                }
+
+                const slotsWrap = document.createElement('div');
+                slotsWrap.className = state.divisions > 1 ? 'grid grid-cols-2 gap-0.5' : 'grid grid-cols-1';
+
+                const slotCount = state.divisions;
+                for (let s = 0; s < slotCount; s++) {
+                    const inp = document.createElement('input');
+                    inp.id = `chordBar${b}_${s}`;
+                    inp.dataset.bar = b;
+                    inp.dataset.slot = s;
+                    inp.type = 'text';
+                    inp.value = state.chords[s] || '';
+                    inp.className = `chord-input bg-zinc-950 border border-zinc-700 rounded-lg ${state.divisions > 1 ? 'px-0.5 text-[10px]' : 'px-1.5 text-xs'} py-2 font-bold text-zinc-100 text-center focus:outline-none focus:border-indigo-400 transition`;
+
+                    inp.addEventListener('input', () => {
+                        chordBarsState[b - 1].chords[s] = inp.value;
+                    });
+
+                    let skipCancelOnClick = false;
+                    inp.addEventListener('pointerdown', () => {
+                        // まだ選択されていない小節を押したときは、この後の click でキャンセルしないようにする
+                        skipCancelOnClick = (activeChordBar !== b || activeChordSlot !== s);
+                    });
+
+                    inp.addEventListener('focus', () => {
+                        activeChordBar = b;
+                        activeChordSlot = s;
+                        updateActiveBarUI();
+                    });
+
+                    inp.addEventListener('click', (e) => {
+                        if (isChordScissorsMode) {
+                            e.preventDefault();
+                            const cur = chordBarsState[b - 1];
+                            if (cur.divisions === 1) {
+                                cur.divisions = 2;
+                            } else if (cur.divisions === 2) {
+                                cur.divisions = 4;
+                            } else {
+                                cur.divisions = 1;
+                                activeChordSlot = 0;
+                            }
+                            if (activeChordBar === b && activeChordSlot >= cur.divisions) {
+                                activeChordSlot = 0;
+                            }
+                            buildChordBars();
+                            updateActiveBarUI();
+                            return;
+                        }
+                        if (isChordCopyMode) {
+                            e.preventDefault();
+                            if (selectedCopyStartBar === null || selectedCopyEndBar !== null) {
+                                // 1回目（または選び直し）：開始小節を設定
+                                selectedCopyStartBar = b;
+                                selectedCopyEndBar = null;
+                            } else {
+                                // 2回目：終了小節を設定（逆順でもOK）
+                                const s = Math.min(selectedCopyStartBar, b);
+                                const en = Math.max(selectedCopyStartBar, b);
+                                selectedCopyStartBar = s;
+                                selectedCopyEndBar = en;
+                            }
+                            updateActiveBarUI();
+                            const cBtn = document.getElementById('chordCopyBtn');
+                            if (cBtn) {
+                                cBtn.textContent = selectedCopyEndBar !== null
+                                    ? `📋 ${selectedCopyStartBar}〜${selectedCopyEndBar}を空欄へコピー`
+                                    : '📋 終了小節を選ぶ';
+                            }
+                            return;
+                        }
+                        if (isChordEraserMode) {
+                            activeChordBar = b;
+                            activeChordSlot = s;
+                            updateActiveBarUI();
+                            inp.value = '';
+                            chordBarsState[b - 1].chords[s] = '';
+                            return;
+                        }
+                        // すでに選択中だった小節をもう1回クリックしたときだけキャンセル（入力しない状態）
+                        if (!skipCancelOnClick && activeChordBar === b && activeChordSlot === s) {
+                            activeChordBar = null;
+                            activeChordSlot = 0;
+                            inp.blur();
+                            updateActiveBarUI();
+                            return;
+                        }
+                        skipCancelOnClick = false;
+                        activeChordBar = b;
+                        activeChordSlot = s;
+                        updateActiveBarUI();
+                        if (inp.value.trim()) playChord(inp.value);
+                    });
+
+                    // ドラッグ＆ドロップ受け入れ
+                    inp.addEventListener('dragover', (e) => {
+                        e.preventDefault();
+                        inp.classList.add('border-amber-400', 'bg-amber-500/15');
+                    });
+                    inp.addEventListener('dragleave', () => {
+                        inp.classList.remove('border-amber-400', 'bg-amber-500/15');
+                    });
+                    inp.addEventListener('drop', (e) => {
+                        e.preventDefault();
+                        inp.classList.remove('border-amber-400', 'bg-amber-500/15');
+                        const chord = e.dataTransfer.getData('text/plain');
+                        if (chord) {
+                            inp.value = chord;
+                            chordBarsState[b - 1].chords[s] = chord;
+                            playChord(chord);
+                            advanceChordCursor(b, s);
+                            updateActiveBarUI();
+                        }
+                    });
+
+                    slotsWrap.appendChild(inp);
+                }
+
+                wrap.appendChild(slotsWrap);
+                grid.appendChild(wrap);
+            }
+        }
+
+        function advanceChordCursor(b, s) {
+            const state = chordBarsState[b - 1];
+            if (s + 1 < state.divisions) {
+                activeChordBar = b;
+                activeChordSlot = s + 1;
+            } else {
+                activeChordBar = b >= TOTAL_CHORD_BARS ? 1 : b + 1;
+                activeChordSlot = 0;
+            }
+        }
+
+        function updateActiveBarUI() {
+            const label = document.getElementById('selectedBarLabel');
+            const state = activeChordBar !== null ? chordBarsState[activeChordBar - 1] : null;
+            if (label) {
+                if (activeChordBar === null) {
+                    label.textContent = '入力先: なし（試聴のみ）';
+                } else {
+                    const slotText = state && state.divisions > 1 ? `（${activeChordSlot + 1}/${state.divisions}）` : '';
+                    label.textContent = `入力先: ${activeChordBar}小節目${slotText}`;
+                }
+            }
+            document.querySelectorAll('.chord-input').forEach(inp => {
+                const b = parseInt(inp.dataset.bar, 10);
+                const s = parseInt(inp.dataset.slot, 10);
+                inp.classList.remove(
+                    'border-indigo-400', 'ring-1', 'ring-indigo-400/40',
+                    'border-emerald-400', 'bg-emerald-500/20', 'ring-2', 'ring-emerald-400/50',
+                    'border-zinc-700'
+                );
+                if (isChordCopyMode && selectedCopyStartBar !== null) {
+                    const rangeEnd = selectedCopyEndBar !== null ? selectedCopyEndBar : selectedCopyStartBar;
+                    if (b >= selectedCopyStartBar && b <= rangeEnd) {
+                        inp.classList.add('border-emerald-400', 'bg-emerald-500/20', 'ring-2', 'ring-emerald-400/50');
+                    } else if (activeChordBar !== null && b === activeChordBar && s === activeChordSlot) {
+                        inp.classList.add('border-indigo-400', 'ring-1', 'ring-indigo-400/40');
+                    } else {
+                        inp.classList.add('border-zinc-700');
+                    }
+                } else if (activeChordBar !== null && b === activeChordBar && s === activeChordSlot) {
+                    inp.classList.add('border-indigo-400', 'ring-1', 'ring-indigo-400/40');
+                } else {
+                    inp.classList.add('border-zinc-700');
+                }
+            });
+        }
+
+        function updateChordToolButtons() {
+            const copyBtn = document.getElementById('chordCopyBtn');
+            const scissorsBtn = document.getElementById('chordScissorsBtn');
+            const eraserBtn = document.getElementById('chordEraserBtn');
+
+            if (copyBtn) {
+                if (isChordCopyMode) {
+                    if (selectedCopyStartBar !== null && selectedCopyEndBar !== null) {
+                        copyBtn.textContent = `📋 ${selectedCopyStartBar}〜${selectedCopyEndBar}を空欄へコピー`;
+                    } else if (selectedCopyStartBar !== null) {
+                        copyBtn.textContent = '📋 終了小節を選ぶ';
+                    } else {
+                        copyBtn.textContent = '📋 開始小節を選ぶ';
+                    }
+                    copyBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 transition cursor-pointer';
+                } else {
+                    copyBtn.textContent = '📋 コピー';
+                    copyBtn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer';
+                }
+            }
+
+            if (scissorsBtn) {
+                scissorsBtn.textContent = isChordScissorsMode ? '✂ ハサミ ON' : '✂ ハサミ OFF';
+                scissorsBtn.className = isChordScissorsMode
+                    ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-sky-600 hover:bg-sky-500 text-white border border-sky-400 transition cursor-pointer'
+                    : 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer';
+            }
+
+            if (eraserBtn) {
+                eraserBtn.textContent = isChordEraserMode ? '🧽 消しゴム ON' : '🧽 消しゴム OFF';
+                eraserBtn.className = isChordEraserMode
+                    ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-500 text-white border border-rose-400 transition cursor-pointer'
+                    : 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer';
+            }
+        }
+
+        function isBarEmpty(idx) {
+            const st = chordBarsState[idx];
+            if (!st) return true;
+            return st.chords.slice(0, st.divisions).every(c => !c || c.trim() === '');
+        }
+
+        // 📋 コピー（1回目クリック＝開始小節、2回目クリック＝終了小節、もう一度ボタンで空欄へコピー）
+        document.getElementById('chordCopyBtn').addEventListener('click', () => {
+            if (!isChordCopyMode) {
+                isChordCopyMode = true;
+                isChordScissorsMode = false;
+                isChordEraserMode = false;
+                selectedCopyStartBar = null;
+                selectedCopyEndBar = null;
+                updateChordToolButtons();
+                updateActiveBarUI();
+                return;
+            }
+
+            if (selectedCopyStartBar !== null) {
+                const startIdx = selectedCopyStartBar - 1;
+                const endIdx = (selectedCopyEndBar !== null ? selectedCopyEndBar : selectedCopyStartBar) - 1;
+                const count = endIdx - startIdx + 1;
+                const copied = [];
+                for (let i = startIdx; i <= endIdx; i++) {
+                    copied.push({
+                        divisions: chordBarsState[i].divisions,
+                        chords: [...chordBarsState[i].chords]
+                    });
+                }
+
+                // 最初の空欄小節を探す（なければ選択範囲の直後から）
+                let targetStart = -1;
+                for (let i = 0; i < TOTAL_CHORD_BARS; i++) {
+                    if (isBarEmpty(i)) {
+                        targetStart = i;
+                        break;
+                    }
+                }
+                if (targetStart !== -1) {
+                    for (let k = 0; k < count && (targetStart + k) < TOTAL_CHORD_BARS; k++) {
+                        chordBarsState[targetStart + k] = {
+                            divisions: copied[k].divisions,
+                            chords: [...copied[k].chords]
+                        };
+                    }
+                    buildChordBars();
+                }
+            }
+
+            isChordCopyMode = false;
+            selectedCopyStartBar = null;
+            selectedCopyEndBar = null;
+            updateChordToolButtons();
+            updateActiveBarUI();
+        });
+
+        // ✂ ハサミ（1→2→4→1分割）
+        document.getElementById('chordScissorsBtn').addEventListener('click', () => {
+            isChordScissorsMode = !isChordScissorsMode;
+            if (isChordScissorsMode) {
+                isChordCopyMode = false;
+                isChordEraserMode = false;
+                selectedCopyStartBar = null;
+                selectedCopyEndBar = null;
+            }
+            updateChordToolButtons();
+            updateActiveBarUI();
+        });
+
+        // 🧽 消しゴム
+        document.getElementById('chordEraserBtn').addEventListener('click', () => {
+            isChordEraserMode = !isChordEraserMode;
+            if (isChordEraserMode) {
+                isChordCopyMode = false;
+                isChordScissorsMode = false;
+                selectedCopyStartBar = null;
+                selectedCopyEndBar = null;
+            }
+            updateChordToolButtons();
+            updateActiveBarUI();
+        });
+
+        // 全クリア
+        document.getElementById('chordClearAllBtn').addEventListener('click', () => {
+            chordBarsState = Array.from({ length: Math.max(TOTAL_CHORD_BARS, chordBarsState.length) }, () => ({
+                divisions: 1,
+                chords: ['', '', '', '']
+            }));
+            activeChordBar = 1;
+            activeChordSlot = 0;
+            isChordCopyMode = false;
+            selectedCopyStartBar = null;
+            selectedCopyEndBar = null;
+            buildChordBars();
+            updateChordToolButtons();
+            updateActiveBarUI();
+        });
+
+        // 小節数の変更（編集内容はそのまま保持）
+        document.getElementById('chordBarsCountInput').addEventListener('change', (e) => {
+            const val = parseInt(e.target.value, 10);
+            if (isNaN(val)) {
+                e.target.value = TOTAL_CHORD_BARS;
+                return;
+            }
+            const nextCount = Math.max(4, Math.min(128, val));
+            e.target.value = nextCount;
+            ensureChordBarsCapacity(nextCount);
+            TOTAL_CHORD_BARS = nextCount;
+            if (activeChordBar !== null && activeChordBar > TOTAL_CHORD_BARS) {
+                activeChordBar = TOTAL_CHORD_BARS;
+                activeChordSlot = 0;
+            }
+            if (selectedCopyStartBar !== null && selectedCopyStartBar > TOTAL_CHORD_BARS) {
+                selectedCopyStartBar = null;
+                selectedCopyEndBar = null;
+            } else if (selectedCopyEndBar !== null && selectedCopyEndBar > TOTAL_CHORD_BARS) {
+                selectedCopyEndBar = TOTAL_CHORD_BARS;
+            }
+            buildChordBars();
+            updateChordToolButtons();
+            updateActiveBarUI();
+        });
+
+        // 調（キー）選択
+        document.getElementById('chordToneSelect').addEventListener('change', (e) => {
+            chordTone = e.target.value;
+        });
+
+        document.getElementById('keySelect').addEventListener('change', (e) => {
+            lastSelectedChordIdx = null;
+            isBMeloHighlight = false;
+            isChorusHighlight = false;
+            const bBtn = document.getElementById('bMeloBtn');
+            if (bBtn) {
+                bBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/50 transition cursor-pointer';
+                bBtn.textContent = '🎵 Bメロ';
+            }
+            const cBtn = document.getElementById('chorusBtn');
+            if (cBtn) {
+                cBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-pink-600/30 text-pink-300 border border-pink-500/50 transition cursor-pointer';
+                cBtn.textContent = '✨ サビ';
+            }
+            renderKeyChords(e.target.value);
+        });
+
+        // 🎵 Bメロボタン（盛り上がる進行 ii -> iii -> IV -> V を光らせる）
+        document.getElementById('bMeloBtn').addEventListener('click', () => {
+            isBMeloHighlight = !isBMeloHighlight;
+            if (isBMeloHighlight) {
+                isChorusHighlight = false;
+                lastSelectedChordIdx = null;
+                const cBtn = document.getElementById('chorusBtn');
+                if (cBtn) {
+                    cBtn.textContent = '✨ サビ';
+                    cBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-pink-600/30 text-pink-300 border border-pink-500/50 transition cursor-pointer';
+                }
+            }
+            const bBtn = document.getElementById('bMeloBtn');
+            if (bBtn) {
+                bBtn.textContent = isBMeloHighlight ? '🎵 Bメロ ON' : '🎵 Bメロ';
+                bBtn.className = isBMeloHighlight
+                    ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-600 hover:bg-cyan-500 text-white border border-cyan-300 shadow-[0_0_14px_rgba(34,211,238,0.65)] transition cursor-pointer'
+                    : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/50 transition cursor-pointer';
+            }
+            const keySel = document.getElementById('keySelect');
+            renderKeyChords(keySel ? keySel.value : 'C');
+        });
+
+        // ✨ サビボタン（王道進行 IV -> V -> iii -> vi を光らせる）
+        document.getElementById('chorusBtn').addEventListener('click', () => {
+            isChorusHighlight = !isChorusHighlight;
+            if (isChorusHighlight) {
+                isBMeloHighlight = false;
+                lastSelectedChordIdx = null;
+                const bBtn = document.getElementById('bMeloBtn');
+                if (bBtn) {
+                    bBtn.textContent = '🎵 Bメロ';
+                    bBtn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-cyan-600/30 text-cyan-300 border border-cyan-500/50 transition cursor-pointer';
+                }
+            }
+            const cBtn = document.getElementById('chorusBtn');
+            if (cBtn) {
+                cBtn.textContent = isChorusHighlight ? '✨ サビ ON' : '✨ サビ';
+                cBtn.className = isChorusHighlight
+                    ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-pink-600 hover:bg-pink-500 text-white border border-pink-300 shadow-[0_0_14px_rgba(244,114,182,0.65)] transition cursor-pointer'
+                    : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-pink-600/30 text-pink-300 border border-pink-500/50 transition cursor-pointer';
+            }
+            const keySel = document.getElementById('keySelect');
+            renderKeyChords(keySel ? keySel.value : 'C');
+        });
+
+        function highlightPlayingChord(bar, slot) {
+            document.querySelectorAll('.chord-input').forEach(inp => {
+                const b = parseInt(inp.dataset.bar, 10);
+                const s = parseInt(inp.dataset.slot, 10);
+                if (b === bar && s === slot) {
+                    inp.classList.add('ring-2', 'ring-emerald-400', 'bg-emerald-500/20');
+                } else {
+                    inp.classList.remove('ring-2', 'ring-emerald-400', 'bg-emerald-500/20');
+                }
+            });
+        }
+
+        function renderKeyChords(keyName) {
+            const info = KEY_DATA[keyName] || KEY_DATA.C;
+            const badge = document.getElementById('keyGenreBadge');
+            const list = document.getElementById('diatonicChordList');
+            if (!badge || !list) return;
+
+            badge.textContent = info.example;
+            list.innerHTML = '';
+
+            const romans = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°', 'I△7', 'IV△7', 'V7', 'III7'];
+            // 王道サビ進行: IV(3) -> V(4) -> iii(2) -> vi(5)
+            const chorusOrder = [3, 4, 2, 5];
+            // 定番Bメロ進行: ii(1) -> iii(2) -> IV(3) -> V(4)
+            const bMeloOrder = [1, 2, 3, 4];
+            let suggestedSet = new Set();
+
+            // 押したコードの場所は固定のまま、次に続きやすい定番コードをアニメーションで近くへ寄せる
+            if (!isBMeloHighlight && !isChorusHighlight && lastSelectedChordIdx !== null && info.chords[lastSelectedChordIdx]) {
+                const nextList = NEXT_CHORD_SUGGESTIONS[lastSelectedChordIdx] || [];
+                suggestedSet = new Set(nextList);
+            }
+
+            const existingBtns = list.querySelectorAll('.chord-chip');
+            if (existingBtns.length !== info.chords.length || list.dataset.keyName !== keyName) {
+                list.dataset.keyName = keyName;
+                list.innerHTML = '';
+
+                info.chords.forEach((chord, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.draggable = true;
+                    btn.dataset.idx = idx;
+                    const roman = romans[idx];
+
+                    btn.className = 'chord-chip relative px-3 py-1.5 rounded-lg border text-xs font-bold cursor-grab active:cursor-grabbing flex items-center gap-1 bg-zinc-900 hover:bg-indigo-600/40 border-zinc-700 hover:border-indigo-400 text-zinc-100';
+                    btn.innerHTML = `<span class="text-[9px] opacity-75">${roman}</span><span>${chord}</span><span class="next-badge hidden text-[8px] ml-0.5 text-amber-300">次</span>`;
+
+                    btn.addEventListener('dragstart', (e) => {
+                        e.dataTransfer.setData('text/plain', chord);
+                        e.dataTransfer.effectAllowed = 'copy';
+                        lastSelectedChordIdx = idx;
+                        setTimeout(() => renderKeyChords(keyName), 0);
+                    });
+
+                    btn.addEventListener('click', () => {
+                        playChord(chord);
+                        if (activeChordBar !== null) {
+                            const targetInput = document.getElementById(`chordBar${activeChordBar}_${activeChordSlot}`);
+                            if (targetInput) {
+                                targetInput.value = chord;
+                                chordBarsState[activeChordBar - 1].chords[activeChordSlot] = chord;
+                                advanceChordCursor(activeChordBar, activeChordSlot);
+                                updateActiveBarUI();
+                            }
+                        }
+                        if (!isBMeloHighlight && !isChorusHighlight) {
+                            lastSelectedChordIdx = idx;
+                        }
+                        renderKeyChords(keyName);
+                    });
+                    list.appendChild(btn);
+                });
+            }
+
+            const btns = Array.from(list.querySelectorAll('.chord-chip'));
+            // まずtransformをリセットせず、各ボタンの自然な基準位置を計算する
+            const prevTransforms = btns.map(b => b.style.transform);
+            btns.forEach(b => { b.style.transition = 'none'; b.style.transform = 'translate3d(0px, 0px, 0px)'; });
+            const baseRects = btns.map(b => b.getBoundingClientRect());
+            btns.forEach((b, i) => { b.style.transform = prevTransforms[i]; });
+            // 強制リフロー後にアニメーションを有効化
+            void list.offsetWidth;
+            btns.forEach(b => { b.style.transition = ''; });
+
+            const selRect = lastSelectedChordIdx !== null ? baseRects[lastSelectedChordIdx] : null;
+            const selCenterX = selRect ? selRect.left + selRect.width / 2 : 0;
+            const selCenterY = selRect ? selRect.top + selRect.height / 2 : 0;
+
+            btns.forEach((btn, idx) => {
+                const isSelected = !isBMeloHighlight && !isChorusHighlight && idx === lastSelectedChordIdx;
+                const isSuggested = !isBMeloHighlight && !isChorusHighlight && suggestedSet.has(idx);
+                const bMeloStep = isBMeloHighlight ? bMeloOrder.indexOf(idx) : -1;
+                const chorusStep = isChorusHighlight ? chorusOrder.indexOf(idx) : -1;
+                const badgeEl = btn.querySelector('.next-badge');
+
+                btn.classList.remove(
+                    'is-selected', 'is-suggested',
+                    'bg-zinc-900', 'hover:bg-indigo-600/40', 'border-zinc-700', 'hover:border-indigo-400', 'text-zinc-100',
+                    'bg-indigo-600', 'border-indigo-300', 'text-white', 'ring-1', 'ring-indigo-300',
+                    'bg-amber-500/20', 'hover:bg-amber-500/35', 'border-amber-400/70', 'text-amber-200',
+                    'bg-cyan-600/30', 'hover:bg-cyan-500/45', 'border-cyan-400', 'text-cyan-100', 'ring-1', 'ring-cyan-300/70',
+                    'bg-pink-600/30', 'hover:bg-pink-500/45', 'border-pink-400', 'text-pink-100', 'ring-1', 'ring-pink-300/70',
+                    'opacity-45', 'opacity-25'
+                );
+
+                if (isBMeloHighlight) {
+                    if (bMeloStep !== -1) {
+                        btn.classList.add('is-suggested', 'bg-cyan-600/30', 'hover:bg-cyan-500/45', 'border-cyan-400', 'text-cyan-100', 'ring-1', 'ring-cyan-300/70');
+                        btn.style.transform = 'translate3d(0px, -4px, 0px) scale(1.07)';
+                        if (badgeEl) {
+                            badgeEl.textContent = `${bMeloStep + 1}`;
+                            badgeEl.classList.remove('hidden');
+                        }
+                    } else {
+                        btn.classList.add('bg-zinc-900', 'border-zinc-700', 'text-zinc-100', 'opacity-25');
+                        btn.style.transform = 'translate3d(0px, 6px, 0px) scale(0.86)';
+                        if (badgeEl) {
+                            badgeEl.textContent = '次';
+                            badgeEl.classList.add('hidden');
+                        }
+                    }
+                } else if (isChorusHighlight) {
+                    if (chorusStep !== -1) {
+                        btn.classList.add('is-suggested', 'bg-pink-600/30', 'hover:bg-pink-500/45', 'border-pink-400', 'text-pink-100', 'ring-1', 'ring-pink-300/70');
+                        btn.style.transform = 'translate3d(0px, -4px, 0px) scale(1.07)';
+                        if (badgeEl) {
+                            badgeEl.textContent = `${chorusStep + 1}`;
+                            badgeEl.classList.remove('hidden');
+                        }
+                    } else {
+                        btn.classList.add('bg-zinc-900', 'border-zinc-700', 'text-zinc-100', 'opacity-25');
+                        btn.style.transform = 'translate3d(0px, 6px, 0px) scale(0.86)';
+                        if (badgeEl) {
+                            badgeEl.textContent = '次';
+                            badgeEl.classList.add('hidden');
+                        }
+                    }
+                } else if (isSelected) {
+                    btn.classList.add('is-selected', 'bg-indigo-600', 'border-indigo-300', 'text-white', 'ring-1', 'ring-indigo-300');
+                    btn.style.transform = 'translate3d(0px, -4px, 0px) scale(1.08)';
+                    if (badgeEl) {
+                        badgeEl.textContent = '次';
+                        badgeEl.classList.add('hidden');
+                    }
+                } else if (isSuggested && selRect) {
+                    btn.classList.add('is-suggested', 'bg-amber-500/20', 'hover:bg-amber-500/35', 'border-amber-400/70', 'text-amber-200');
+                    const r = baseRects[idx];
+                    const cx = r.left + r.width / 2;
+                    const cy = r.top + r.height / 2;
+                    // 押されたコードの方へ距離の38%ほどスーッと引き寄せる
+                    const dx = (selCenterX - cx) * 0.38;
+                    const dy = (selCenterY - cy) * 0.38;
+                    btn.style.transform = `translate3d(${dx.toFixed(1)}px, ${(dy - 3).toFixed(1)}px, 0px) scale(1.05)`;
+                    if (badgeEl) {
+                        badgeEl.textContent = '次';
+                        badgeEl.classList.remove('hidden');
+                    }
+                } else {
+                    btn.classList.add('bg-zinc-900', 'hover:bg-indigo-600/40', 'border-zinc-700', 'hover:border-indigo-400', 'text-zinc-100');
+                    if (lastSelectedChordIdx !== null && selRect) {
+                        const r = baseRects[idx];
+                        const cx = r.left + r.width / 2;
+                        const cy = r.top + r.height / 2;
+                        const distX = cx - selCenterX;
+                        const distY = cy - selCenterY;
+                        const dist = Math.hypot(distX, distY) || 1;
+                        // 押されたコードから離れる方向（反対側）へスーッと退避させる
+                        const push = 22;
+                        const dx = (distX / dist) * push;
+                        const dy = (distY / dist) * push + 6;
+                        btn.classList.add('opacity-25');
+                        btn.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0px) scale(0.84)`;
+                    } else {
+                        btn.style.transform = 'translate3d(0px, 0px, 0px) scale(1)';
+                    }
+                    if (badgeEl) {
+                        badgeEl.textContent = '次';
+                        badgeEl.classList.add('hidden');
+                    }
+                }
+            });
+        }
+
+        function updatePlayhead(activeStep) {
+            document.querySelectorAll('.seq-cell').forEach(cell => {
+                const s = parseInt(cell.dataset.step, 10);
+                if (s === activeStep) {
+                    cell.classList.add('ring-1', 'ring-rose-400');
+                } else {
+                    cell.classList.remove('ring-1', 'ring-rose-400');
+                }
+            });
+        }
+
+        // --- 4小節シーケンスグリッド生成 ---
+        let isBrushMode = false;
+        let isBrushing = false;
+
+        function toggleSequenceCell(id, step, forceOn = false) {
+            const stepDur = (60 / bpm) / 2;
+            const targetTime = step * stepDur;
+            const existingIdx = recordedEvents.findIndex(ev =>
+                ev.id === id && (Math.round(ev.time / stepDur) % TOTAL_STEPS) === step
+            );
+
+            if (existingIdx !== -1) {
+                if (!forceOn) {
+                    recordedEvents.splice(existingIdx, 1);
+                }
+            } else {
+                recordedEvents.push({ id, time: targetTime });
+                recordedEvents.sort((a, b) => a.time - b.time);
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                initAudio();
+                playDrum(id);
+            }
+            renderSequenceGrid();
+        }
+
+        function buildSequenceGrid() {
+            const grid = document.getElementById('sequenceGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            // 小節ヘッダー行
+            const headerRow = document.createElement('div');
+            headerRow.className = 'flex items-center gap-1';
+            const labelSpacer = document.createElement('div');
+            labelSpacer.className = 'w-16 shrink-0 text-[9px] font-bold text-zinc-500 text-right pr-1';
+            labelSpacer.textContent = 'BAR';
+            headerRow.appendChild(labelSpacer);
+
+            const stepsHeader = document.createElement('div');
+            stepsHeader.className = 'flex-1 grid gap-0.5';
+            stepsHeader.style.gridTemplateColumns = `repeat(${TOTAL_STEPS}, minmax(0, 1fr))`;
+            for (let s = 0; s < TOTAL_STEPS; s++) {
+                const h = document.createElement('div');
+                const isBarStart = s % STEPS_PER_BAR === 0;
+                h.className = `text-[9px] text-center font-bold ${isBarStart ? 'text-amber-400' : 'text-zinc-600'}`;
+                h.textContent = isBarStart ? `${Math.floor(s / STEPS_PER_BAR) + 1}` : (s % 2 === 0 ? '・' : '');
+                stepsHeader.appendChild(h);
+            }
+            headerRow.appendChild(stepsHeader);
+            grid.appendChild(headerRow);
+
+            // 各ドラムトラック行
+            KIT.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-1';
+
+                const label = document.createElement('button');
+                label.type = 'button';
+                label.className = 'w-16 shrink-0 text-[9px] font-bold text-zinc-300 hover:text-amber-300 text-right pr-1 truncate cursor-pointer';
+                label.textContent = item.name;
+                label.addEventListener('click', () => {
+                    const el = document.getElementById(`drum-${item.id}`);
+                    if (el) triggerHit(item.id, el);
+                });
+                row.appendChild(label);
+
+                const cellsWrap = document.createElement('div');
+                cellsWrap.className = 'flex-1 grid gap-0.5';
+                cellsWrap.style.gridTemplateColumns = `repeat(${TOTAL_STEPS}, minmax(0, 1fr))`;
+
+                for (let s = 0; s < TOTAL_STEPS; s++) {
+                    const cell = document.createElement('button');
+                    cell.type = 'button';
+                    cell.dataset.id = item.id;
+                    cell.dataset.step = s;
+                    cell.className = 'seq-cell h-5 rounded-sm border bg-zinc-950 border-zinc-800 transition-colors cursor-pointer';
+                    cell.addEventListener('pointerdown', (e) => {
+                        e.preventDefault();
+                        if (isBrushMode) {
+                            isBrushing = true;
+                            toggleSequenceCell(item.id, s, true);
+                        } else {
+                            toggleSequenceCell(item.id, s, false);
+                        }
+                    });
+                    cell.addEventListener('pointerenter', () => {
+                        if (isBrushMode && isBrushing) {
+                            toggleSequenceCell(item.id, s, true);
+                        }
+                    });
+                    cellsWrap.appendChild(cell);
+                }
+
+                row.appendChild(cellsWrap);
+                grid.appendChild(row);
+            });
+
+            window.addEventListener('pointerup', () => {
+                isBrushing = false;
+            });
+
+            const brushBtn = document.getElementById('brushBtn');
+            if (brushBtn && !brushBtn.dataset.bound) {
+                brushBtn.dataset.bound = '1';
+                brushBtn.addEventListener('click', () => {
+                    isBrushMode = !isBrushMode;
+                    brushBtn.innerHTML = isBrushMode ? '<span>🖌 筆モード ON</span>' : '<span>🖌 筆モード OFF</span>';
+                    brushBtn.className = isBrushMode
+                        ? 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400 transition flex items-center gap-1 cursor-pointer'
+                        : 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-zinc-800 text-zinc-400 border border-zinc-700 transition flex items-center gap-1 cursor-pointer';
+                });
+            }
+        }
+
+        function renderSequenceGrid() {
+            const stepDur = (60 / bpm) / 2;
+            const activeMap = new Set();
+
+            recordedEvents.forEach(ev => {
+                const s = Math.round(ev.time / stepDur) % TOTAL_STEPS;
+                activeMap.add(`${ev.id}-${s}`);
+            });
+
+            document.querySelectorAll('.seq-cell').forEach(cell => {
+                const id = cell.dataset.id;
+                const s = parseInt(cell.dataset.step, 10);
+                const isBarStart = s % STEPS_PER_BAR === 0;
+                const isActive = activeMap.has(`${id}-${s}`);
+
+                cell.classList.remove(
+                    'bg-amber-400', 'border-amber-300',
+                    'bg-zinc-800/80', 'border-zinc-700',
+                    'bg-zinc-950', 'border-zinc-800'
+                );
+
+                if (isActive) {
+                    cell.classList.add('bg-amber-400', 'border-amber-300');
+                } else if (isBarStart) {
+                    cell.classList.add('bg-zinc-800/80', 'border-zinc-700');
+                } else {
+                    cell.classList.add('bg-zinc-950', 'border-zinc-800');
+                }
+            });
+        }
+
+        window.addEventListener('load', () => {
+            buildKit();
+            buildSequenceGrid();
+            renderSequenceGrid();
+            updatePresetBtnLabel();
+            renderDrumPresets();
+            renderSongSlots();
+            buildChordBars();
+            renderKeyChords('C');
+            updateActiveBarUI();
+        });
+    </script>
+</body>
+</html>
