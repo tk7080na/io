@@ -218,6 +218,15 @@
         <div id="slotButtonsWrap" class="flex flex-wrap items-center gap-2">
             <!-- JSで記録1〜4を生成 -->
         </div>
+        <div class="flex items-center gap-1.5 border-l border-zinc-700/80 pl-2">
+            <button id="exportJsonBtn" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-sky-600/20 hover:bg-sky-600/40 text-sky-300 border border-sky-500/50 transition cursor-pointer">
+                📤 JSON保存
+            </button>
+            <label for="importJsonInput" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/50 transition cursor-pointer">
+                📥 JSON読込
+            </label>
+            <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden">
+        </div>
     </div>
 
     <!-- 中央寄せの●ボタン（4列×3段・指定レイアウト） -->
@@ -1323,48 +1332,139 @@
             }
         }
 
+        // --- JSONファイルでの保存（エクスポート）＆読み込み（インポート） ---
+        function buildCurrentSongPayload() {
+            const stepDur = (60 / bpm) / 2;
+            const drumSteps = recordedEvents.map(ev => ({
+                id: ev.id,
+                step: Math.round(ev.time / stepDur) % TOTAL_STEPS
+            }));
+            const keySel = document.getElementById('keySelect');
+            return {
+                app: 'FINGER_DRUM_STUDIO',
+                version: 1,
+                bpm,
+                key: keySel ? keySel.value : 'C',
+                chordTone,
+                chordBarsCount: TOTAL_CHORD_BARS,
+                drumSteps,
+                chordBarsState: chordBarsState.slice(0, TOTAL_CHORD_BARS).map(bar => ({
+                    divisions: bar.divisions,
+                    chords: [...bar.chords]
+                })),
+                exportedAt: new Date().toISOString()
+            };
+        }
+
+        document.getElementById('exportJsonBtn').addEventListener('click', () => {
+            try {
+                const payload = buildCurrentSongPayload();
+                const jsonStr = JSON.stringify(payload, null, 2);
+                const blob = new Blob([jsonStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                const now = new Date();
+                const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+                a.href = url;
+                a.download = `finger_drum_song_${stamp}.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+                renderSongSlots('JSONを保存!');
+            } catch (err) {
+                console.error('JSON export error:', err);
+                renderSongSlots('保存に失敗しました');
+            }
+        });
+
+        document.getElementById('importJsonInput').addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const data = JSON.parse(String(reader.result));
+                    if (!data || typeof data !== 'object') {
+                        renderSongSlots('読込失敗: 形式不正');
+                        return;
+                    }
+                    stopPlayback();
+                    bpm = Math.max(60, Math.min(200, Number(data.bpm) || 120));
+                    const bpmEl = document.getElementById('bpmInput');
+                    if (bpmEl) bpmEl.value = bpm;
+
+                    const stepDur = (60 / bpm) / 2;
+                    recordedEvents = (Array.isArray(data.drumSteps) ? data.drumSteps : []).map(item => ({
+                        id: item.id,
+                        time: item.step * stepDur
+                    }));
+                    recordedEvents.sort((a, b) => a.time - b.time);
+                    renderSequenceGrid();
+
+                    if (Array.isArray(data.chordBarsState) && data.chordBarsState.length > 0) {
+                        TOTAL_CHORD_BARS = Math.max(4, Math.min(128, data.chordBarsCount || data.chordBarsState.length));
+                        const countEl = document.getElementById('chordBarsCountInput');
+                        if (countEl) countEl.value = TOTAL_CHORD_BARS;
+                        ensureChordBarsCapacity(TOTAL_CHORD_BARS);
+                        data.chordBarsState.forEach((bar, idx) => {
+                            chordBarsState[idx] = {
+                                divisions: bar.divisions || 1,
+                                chords: Array.isArray(bar.chords) ? [...bar.chords, '', '', '', ''].slice(0, 4) : ['', '', '', '']
+                            };
+                        });
+                    }
+
+                    const toneSel = document.getElementById('chordToneSelect');
+                    if (data.chordTone && ['synth', 'piano', 'guitar'].includes(data.chordTone)) {
+                        chordTone = data.chordTone;
+                        if (toneSel) toneSel.value = chordTone;
+                    }
+
+                    const keySel = document.getElementById('keySelect');
+                    if (keySel && data.key && KEY_DATA[data.key]) {
+                        keySel.value = data.key;
+                        renderKeyChords(data.key);
+                    }
+
+                    activeChordBar = 1;
+                    activeChordSlot = 0;
+                    buildChordBars();
+                    updateActiveBarUI();
+                    renderSongSlots('JSONを読込!');
+                } catch (err) {
+                    console.error('JSON import error:', err);
+                    renderSongSlots('読込に失敗しました');
+                } finally {
+                    e.target.value = '';
+                }
+            };
+            reader.readAsText(file, 'utf-8');
+        });
+
+        // --- 調（キー）ごとのダイアトニックコードとジャンル例 ---
         let TOTAL_CHORD_BARS = 32;
+        let chordBarsState = Array.from({ length: TOTAL_CHORD_BARS }, () => ({
+            divisions: 1,
+            chords: ['', '', '', '']
+        }));
         let activeChordBar = 1;
-        let activeChordSlot = 0; // 0: 前半（または全体）, 1: 後半
+        let activeChordSlot = 0;
+        let isChordScissorsMode = false;
+        let isChordEraserMode = false;
+        let isChordCopyMode = false;
+        let selectedCopyStartBar = null;
+        let selectedCopyEndBar = null;
         let lastSelectedChordIdx = null;
         let isBMeloHighlight = false;
         let isChorusHighlight = false;
-        let isChordEraserMode = false;
-        let isChordScissorsMode = false;
-        let isChordCopyMode = false;
-        let selectedCopyStartBar = null; // コピー開始小節（1〜TOTAL_CHORD_BARS）
-        let selectedCopyEndBar = null;   // コピー終了小節（1〜TOTAL_CHORD_BARS）
-        let chordBarsState = Array.from({ length: TOTAL_CHORD_BARS }, () => ({
-            divisions: 1, // 1, 2, 4
-            chords: ['', '', '', '']
-        }));
 
-        function ensureChordBarsCapacity(targetCount) {
-            while (chordBarsState.length < targetCount) {
+        function ensureChordBarsCapacity(count) {
+            while (chordBarsState.length < count) {
                 chordBarsState.push({ divisions: 1, chords: ['', '', '', ''] });
             }
         }
 
-        // --- 画面切替（ドラム画面 ⇄ コード入力画面） ---
-        const toggleViewBtn = document.getElementById('toggleViewBtn');
-        const drumStage = document.getElementById('drumStage');
-        const chordView = document.getElementById('chordView');
-        let isChordView = true;
-
-        toggleViewBtn.addEventListener('click', () => {
-            isChordView = !isChordView;
-            if (isChordView) {
-                drumStage.classList.add('hidden');
-                chordView.classList.remove('hidden');
-                toggleViewBtn.textContent = '表示: ドラム画面';
-            } else {
-                drumStage.classList.remove('hidden');
-                chordView.classList.add('hidden');
-                toggleViewBtn.textContent = '表示: コード画面';
-            }
-        });
-
-        // --- 調（キー）ごとのダイアトニックコードとジャンル例 ---
         const KEY_DATA = {
             C:  { example: '（J-POP・定番ポップス・弾き語り）', chords: ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bm7(♭5)', 'Cmaj7', 'Fmaj7', 'G7', 'E7'] },
             G:  { example: '（ロック・アコースティック・フォーク）', chords: ['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F#m7(♭5)', 'Gmaj7', 'Cmaj7', 'D7', 'B7'] },
