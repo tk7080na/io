@@ -185,8 +185,17 @@
             <button id="stopBtn" disabled class="px-3 py-1.5 rounded-xl text-xs font-bold bg-black text-zinc-800 border border-zinc-900 cursor-default select-none">
                 停止
             </button>
+            <button id="undoBtn" type="button" disabled title="直前の操作を取り消す (Ctrl+Z)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-800 text-zinc-500 border border-zinc-700 transition cursor-not-allowed">
+                ↩ 元に戻す
+            </button>
             <button id="clearBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-800 hover:bg-rose-900/50 text-zinc-400 hover:text-rose-200 border border-zinc-700 transition cursor-pointer">
                 クリア
+            </button>
+            <button id="topPlayBtn" type="button" class="px-5 py-2 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 shadow-md transition flex items-center gap-1.5 cursor-pointer">
+                <span>▶ 再生</span>
+            </button>
+            <button id="topStopBtn" type="button" class="px-5 py-2 rounded-xl text-sm font-extrabold bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-600 shadow-md transition cursor-pointer">
+                ■ 停止
             </button>
         </div>
 
@@ -330,13 +339,24 @@
             <div class="flex flex-wrap items-center gap-2">
                 <label for="keySelect" class="text-[11px] font-bold text-zinc-400">よく使う調:</label>
                 <select id="keySelect" class="bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1 text-xs font-bold text-amber-400 focus:outline-none focus:border-amber-400">
-                    <option value="C">Cメジャー（ハ長調）</option>
-                    <option value="G">Gメジャー（ト長調）</option>
-                    <option value="D">Dメジャー（ニ長調）</option>
-                    <option value="A">Aメジャー（イ長調）</option>
-                    <option value="F">Fメジャー（ヘ長調）</option>
-                    <option value="Bb">B♭メジャー（変ロ長調）</option>
-                    <option value="Eb">E♭メジャー（変ホ長調）</option>
+                    <optgroup label="長調（メジャー）">
+                        <option value="C">Cメジャー（ハ長調）</option>
+                        <option value="G">Gメジャー（ト長調）</option>
+                        <option value="D">Dメジャー（ニ長調）</option>
+                        <option value="A">Aメジャー（イ長調）</option>
+                        <option value="F">Fメジャー（ヘ長調）</option>
+                        <option value="Bb">B♭メジャー（変ロ長調）</option>
+                        <option value="Eb">E♭メジャー（変ホ長調）</option>
+                    </optgroup>
+                    <optgroup label="短調（マイナー）">
+                        <option value="Am">Aマイナー（イ短調）</option>
+                        <option value="Em">Eマイナー（ホ短調）</option>
+                        <option value="Bm">Bマイナー（ロ短調）</option>
+                        <option value="F#m">F#マイナー（嬰ヘ短調）</option>
+                        <option value="Dm">Dマイナー（ニ短調）</option>
+                        <option value="Gm">Gマイナー（ト短調）</option>
+                        <option value="Cm">Cマイナー（ハ短調）</option>
+                    </optgroup>
                 </select>
                 <span id="keyGenreBadge" class="text-[11px] font-bold text-indigo-300">（J-POP・定番ポップス・弾き語り）</span>
                 <label for="chordToneSelect" class="ml-auto text-[11px] font-bold text-zinc-400">音色:</label>
@@ -371,10 +391,10 @@
 
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div class="flex flex-wrap items-center gap-1.5">
-                <button id="playBtn" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500 transition flex items-center gap-1 cursor-pointer">
+                <button id="playBtn" type="button" class="px-5 py-2 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 shadow-md transition flex items-center gap-1.5 cursor-pointer">
                     <span>▶ 再生</span>
                 </button>
-                <button id="seqStopBtn" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer">
+                <button id="seqStopBtn" type="button" class="px-5 py-2 rounded-xl text-sm font-extrabold bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-600 shadow-md transition cursor-pointer">
                     ■ 停止
                 </button>
                 <button id="savePreset1Btn" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer">
@@ -411,7 +431,7 @@
     </section>
 
     <footer class="w-full max-w-[820px] mt-3 text-center text-[11px] text-zinc-500">
-        PCキー: [Q] Crash / [W] Hi-Tom / [E] Low-Tom / [R] Ride / [A] HH-Open / [S] HH-Close / [D] Snare / [L] Floor / [Space] Kick
+        PCキー: [Q] Crash / [W] Hi-Tom / [E] Low-Tom / [R] Ride / [A] HH-Open / [S] HH-Close / [D] Snare / [L] Floor / [Space] Kick / [Ctrl+Z] 元に戻す
     </footer>
 
     <script>
@@ -427,6 +447,91 @@
             { id: 'hh_close', name: 'HH CLOSE', key: 's', type: 'cymbal',    col: '1', row: '3', shift: true },
             { id: 'kick',     name: 'KICK',     key: ' ', type: 'kick-drum', col: '2', row: '3', shift: true }
         ];
+
+        // --- Undo（元に戻す）履歴管理 ---
+        const MAX_UNDO_HISTORY = 50;
+        const undoStack = [];
+
+        function captureStateSnapshot() {
+            const keySel = document.getElementById('keySelect');
+            return {
+                bpm,
+                key: keySel ? keySel.value : 'C',
+                chordBarsCount: TOTAL_CHORD_BARS,
+                recordedEvents: recordedEvents.map(ev => ({ id: ev.id, time: ev.time })),
+                chordBarsState: chordBarsState.slice(0, TOTAL_CHORD_BARS).map(bar => ({
+                    divisions: bar.divisions,
+                    chords: [...bar.chords],
+                    inversions: bar.inversions ? [...bar.inversions] : [0, 0, 0, 0]
+                }))
+            };
+        }
+
+        function updateUndoButtonUI() {
+            const btn = document.getElementById('undoBtn');
+            if (!btn) return;
+            if (undoStack.length > 0) {
+                btn.disabled = false;
+                btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-800 hover:bg-amber-500/25 text-amber-300 border border-amber-500/60 transition cursor-pointer';
+            } else {
+                btn.disabled = true;
+                btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-800 text-zinc-500 border border-zinc-700 transition cursor-not-allowed';
+            }
+        }
+
+        function pushUndoState() {
+            undoStack.push(captureStateSnapshot());
+            if (undoStack.length > MAX_UNDO_HISTORY) {
+                undoStack.shift();
+            }
+            updateUndoButtonUI();
+        }
+
+        function undo() {
+            if (undoStack.length === 0) return;
+            const prev = undoStack.pop();
+
+            bpm = prev.bpm || 120;
+            const bpmEl = document.getElementById('bpmInput');
+            if (bpmEl) bpmEl.value = bpm;
+
+            recordedEvents = (prev.recordedEvents || []).map(ev => ({ id: ev.id, time: ev.time }));
+            renderSequenceGrid();
+
+            TOTAL_CHORD_BARS = Math.max(4, Math.min(128, prev.chordBarsCount || prev.chordBarsState.length));
+            const countEl = document.getElementById('chordBarsCountInput');
+            if (countEl) countEl.value = TOTAL_CHORD_BARS;
+            ensureChordBarsCapacity(TOTAL_CHORD_BARS);
+            prev.chordBarsState.forEach((bar, idx) => {
+                chordBarsState[idx] = {
+                    divisions: bar.divisions || 1,
+                    chords: Array.isArray(bar.chords) ? [...bar.chords, '', '', '', ''].slice(0, 4) : ['', '', '', ''],
+                    inversions: Array.isArray(bar.inversions) ? [...bar.inversions, 0, 0, 0, 0].slice(0, 4) : [0, 0, 0, 0]
+                };
+            });
+
+            const keySel = document.getElementById('keySelect');
+            if (keySel && prev.key && KEY_DATA[prev.key]) {
+                keySel.value = prev.key;
+                renderKeyChords(prev.key);
+            }
+
+            if (activeChordBar !== null && activeChordBar > TOTAL_CHORD_BARS) {
+                activeChordBar = TOTAL_CHORD_BARS;
+                activeChordSlot = 0;
+            }
+            buildChordBars();
+            updateActiveBarUI();
+            updateUndoButtonUI();
+
+            const btn = document.getElementById('undoBtn');
+            if (btn) {
+                btn.textContent = '✓ 戻しました';
+                setTimeout(() => {
+                    btn.textContent = '↩ 元に戻す';
+                }, 700);
+            }
+        }
 
         // --- オーディオエンジン（Tone.js） ---
         let synths = null;
@@ -797,7 +902,12 @@
 
             if (playBtn) {
                 playBtn.innerHTML = '<span>▶ 再生</span>';
-                playBtn.className = 'px-3 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-500 transition flex items-center gap-1 cursor-pointer';
+                playBtn.className = 'px-5 py-2 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 shadow-md transition flex items-center gap-1.5 cursor-pointer';
+            }
+            const topPlayBtn = document.getElementById('topPlayBtn');
+            if (topPlayBtn) {
+                topPlayBtn.innerHTML = '<span>▶ 再生</span>';
+                topPlayBtn.className = 'px-5 py-2 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 shadow-md transition flex items-center gap-1.5 cursor-pointer';
             }
         }
 
@@ -966,6 +1076,7 @@
 
                 const isDuplicate = recordedEvents.some(ev => ev.id === id && Math.abs(ev.time - offset) < 0.01);
                 if (!isDuplicate) {
+                    pushUndoState();
                     recordedEvents.push({ time: offset, id });
                     recordedEvents.sort((a, b) => a.time - b.time);
                     renderSequenceGrid();
@@ -977,6 +1088,15 @@
 
         // --- キーボード操作 ---
         window.addEventListener('keydown', (e) => {
+            // Ctrl+Z / Cmd+Z で Undo（元に戻す）
+            if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+                if (document.activeElement && document.activeElement.tagName === 'INPUT' && document.activeElement.type === 'text') {
+                    return;
+                }
+                e.preventDefault();
+                undo();
+                return;
+            }
             if (e.repeat) return;
             if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
             const key = e.key.toLowerCase();
@@ -1048,7 +1168,17 @@
 
         document.getElementById('playBtn').addEventListener('click', togglePlayStop);
 
+        document.getElementById('topPlayBtn').addEventListener('click', togglePlayStop);
+
         document.getElementById('seqStopBtn').addEventListener('click', (e) => {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            stopPlayback();
+        });
+
+        document.getElementById('topStopBtn').addEventListener('click', (e) => {
             if (e) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -1064,8 +1194,15 @@
             stopPlayback();
         });
 
+        document.getElementById('undoBtn').addEventListener('click', () => {
+            undo();
+        });
+
         document.getElementById('clearBtn').addEventListener('click', () => {
             stopPlayback();
+            if (recordedEvents.length > 0) {
+                pushUndoState();
+            }
             recordedEvents = [];
             renderSequenceGrid();
         });
@@ -1074,7 +1211,11 @@
             const val = parseInt(e.target.value, 10);
             if (!isNaN(val)) {
                 const oldBpm = bpm;
-                bpm = Math.max(60, Math.min(200, val));
+                const nextBpm = Math.max(60, Math.min(200, val));
+                if (oldBpm !== nextBpm) {
+                    pushUndoState();
+                }
+                bpm = nextBpm;
                 e.target.value = bpm;
                 if (oldBpm !== bpm && recordedEvents.length > 0) {
                     const ratio = oldBpm / bpm;
@@ -1158,6 +1299,7 @@
         document.getElementById('loadPreset1Btn').addEventListener('click', () => {
             const data = getPreset1Data();
             if (!data) return;
+            pushUndoState();
             bpm = data.bpm || 120;
             const bpmEl = document.getElementById('bpmInput');
             if (bpmEl) bpmEl.value = bpm;
@@ -1280,6 +1422,7 @@
         }
 
         function applyDrumPatternData(data) {
+            pushUndoState();
             bpm = data.bpm || 120;
             const bpmEl = document.getElementById('bpmInput');
             if (bpmEl) bpmEl.value = bpm;
@@ -1455,6 +1598,7 @@
             } catch (e) {
                 return;
             }
+            pushUndoState();
             bpm = data.bpm || 120;
             const bpmEl = document.getElementById('bpmInput');
             if (bpmEl) bpmEl.value = bpm;
@@ -1595,6 +1739,7 @@
                         return;
                     }
                     stopPlayback();
+                    pushUndoState();
                     bpm = Math.max(60, Math.min(200, Number(data.bpm) || 120));
                     const bpmEl = document.getElementById('bpmInput');
                     if (bpmEl) bpmEl.value = bpm;
@@ -1911,13 +2056,20 @@
         }
 
         const KEY_DATA = {
-            C:  { example: '（J-POP・定番ポップス・弾き語り）', chords: ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bm7(♭5)', 'Cmaj7', 'Fmaj7', 'G7', 'E7'] },
-            G:  { example: '（ロック・アコースティック・フォーク）', chords: ['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F#m7(♭5)', 'Gmaj7', 'Cmaj7', 'D7', 'B7'] },
-            D:  { example: '（バンド・疾走系・明るいポップス）', chords: ['D', 'Em', 'F#m', 'G', 'A', 'Bm', 'C#m7(♭5)', 'Dmaj7', 'Gmaj7', 'A7', 'F#7'] },
-            A:  { example: '（ギターロック・カントリー・爽やか系）', chords: ['A', 'Bm', 'C#m', 'D', 'E', 'F#m', 'G#m7(♭5)', 'Amaj7', 'Dmaj7', 'E7', 'C#7'] },
-            F:  { example: '（バラード・優しいポップス・ピアノ）', chords: ['F', 'Gm', 'Am', 'B♭', 'C', 'Dm', 'Em7(♭5)', 'Fmaj7', 'B♭maj7', 'C7', 'A7'] },
-            Bb: { example: '（ジャズ・シティポップ・ブラス系）', chords: ['B♭', 'Cm', 'Dm', 'E♭', 'F', 'Gm', 'Am7(♭5)', 'B♭maj7', 'E♭maj7', 'F7', 'D7'] },
-            Eb: { example: '（R&B・ソウル・しっとりバラード）', chords: ['E♭', 'Fm', 'Gm', 'A♭', 'B♭', 'Cm', 'Dm7(♭5)', 'E♭maj7', 'A♭maj7', 'B♭7', 'G7'] }
+            C:   { example: '（J-POP・定番ポップス・弾き語り）', chords: ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bm7(♭5)', 'Cmaj7', 'Fmaj7', 'G7', 'E7'] },
+            G:   { example: '（ロック・アコースティック・フォーク）', chords: ['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F#m7(♭5)', 'Gmaj7', 'Cmaj7', 'D7', 'B7'] },
+            D:   { example: '（バンド・疾走系・明るいポップス）', chords: ['D', 'Em', 'F#m', 'G', 'A', 'Bm', 'C#m7(♭5)', 'Dmaj7', 'Gmaj7', 'A7', 'F#7'] },
+            A:   { example: '（ギターロック・カントリー・爽やか系）', chords: ['A', 'Bm', 'C#m', 'D', 'E', 'F#m', 'G#m7(♭5)', 'Amaj7', 'Dmaj7', 'E7', 'C#7'] },
+            F:   { example: '（バラード・優しいポップス・ピアノ）', chords: ['F', 'Gm', 'Am', 'B♭', 'C', 'Dm', 'Em7(♭5)', 'Fmaj7', 'B♭maj7', 'C7', 'A7'] },
+            Bb:  { example: '（ジャズ・シティポップ・ブラス系）', chords: ['B♭', 'Cm', 'Dm', 'E♭', 'F', 'Gm', 'Am7(♭5)', 'B♭maj7', 'E♭maj7', 'F7', 'D7'] },
+            Eb:  { example: '（R&B・ソウル・しっとりバラード）', chords: ['E♭', 'Fm', 'Gm', 'A♭', 'B♭', 'Cm', 'Dm7(♭5)', 'E♭maj7', 'A♭maj7', 'B♭7', 'G7'] },
+            Am:  { example: '（切ないJ-POP・ボカロ・弾き語り）', chords: ['Am', 'Bm7(♭5)', 'C', 'Dm', 'Em', 'F', 'G', 'Am7', 'Dm7', 'E7', 'Cmaj7'] },
+            Em:  { example: '（ギターロック・ダーク・疾走系）', chords: ['Em', 'F#m7(♭5)', 'G', 'Am', 'Bm', 'C', 'D', 'Em7', 'Am7', 'B7', 'Gmaj7'] },
+            Bm:  { example: '（アニソン・エモ・バンドサウンド）', chords: ['Bm', 'C#m7(♭5)', 'D', 'Em', 'F#m', 'G', 'A', 'Bm7', 'Em7', 'F#7', 'Dmaj7'] },
+            'F#m': { example: '（クール・ダンス・モダンロック）', chords: ['F#m', 'G#m7(♭5)', 'A', 'Bm', 'C#m', 'D', 'E', 'F#m7', 'Bm7', 'C#7', 'Amaj7'] },
+            Dm:  { example: '（叙情バラード・ドラマチック・映画音楽）', chords: ['Dm', 'Em7(♭5)', 'F', 'Gm', 'Am', 'B♭', 'C', 'Dm7', 'Gm7', 'A7', 'Fmaj7'] },
+            Gm:  { example: '（シティポップ・ソウル・大人っぽい曲）', chords: ['Gm', 'Am7(♭5)', 'B♭', 'Cm', 'Dm', 'E♭', 'F', 'Gm7', 'Cm7', 'D7', 'B♭maj7'] },
+            Cm:  { example: '（R&B・エレクトロ・重厚なバラード）', chords: ['Cm', 'Dm7(♭5)', 'E♭', 'Fm', 'Gm', 'A♭', 'B♭', 'Cm7', 'Fm7', 'G7', 'E♭maj7'] }
         };
 
         // 押したコード（度数インデックス 0=I〜10=III7）の次に続きやすい定番コード
@@ -1985,6 +2137,7 @@
                     inp.addEventListener('click', (e) => {
                         if (isChordScissorsMode) {
                             e.preventDefault();
+                            pushUndoState();
                             const cur = chordBarsState[b - 1];
                             if (cur.divisions === 1) {
                                 cur.divisions = 2;
@@ -2025,6 +2178,9 @@
                             activeChordBar = b;
                             activeChordSlot = s;
                             updateActiveBarUI();
+                            if (chordBarsState[b - 1].chords[s] !== '') {
+                                pushUndoState();
+                            }
                             inp.value = '';
                             chordBarsState[b - 1].chords[s] = '';
                             if (chordBarsState[b - 1].inversions) chordBarsState[b - 1].inversions[s] = 0;
@@ -2032,6 +2188,7 @@
                             return;
                         }
                         if (inp.value.trim()) {
+                            pushUndoState();
                             if (!chordBarsState[b - 1].inversions) {
                                 chordBarsState[b - 1].inversions = [0, 0, 0, 0];
                             }
@@ -2069,6 +2226,7 @@
                         inp.classList.remove('border-amber-400', 'bg-amber-500/15');
                         const chord = e.dataTransfer.getData('text/plain');
                         if (chord) {
+                            pushUndoState();
                             inp.value = chord;
                             chordBarsState[b - 1].chords[s] = chord;
                             if (!chordBarsState[b - 1].inversions) {
@@ -2225,6 +2383,7 @@
                     }
                 }
                 if (targetStart !== -1) {
+                    pushUndoState();
                     for (let k = 0; k < count && (targetStart + k) < TOTAL_CHORD_BARS; k++) {
                         chordBarsState[targetStart + k] = {
                             divisions: copied[k].divisions,
@@ -2271,6 +2430,7 @@
 
         // 全クリア（すべての小節のコードとハサミ分割を初期化）
         document.getElementById('chordClearAllBtn').addEventListener('click', () => {
+            pushUndoState();
             for (let i = 0; i < chordBarsState.length; i++) {
                 chordBarsState[i] = { divisions: 1, chords: ['', '', '', ''], inversions: [0, 0, 0, 0] };
             }
@@ -2333,6 +2493,9 @@
                 return;
             }
             const nextCount = Math.max(4, Math.min(128, val));
+            if (nextCount !== TOTAL_CHORD_BARS) {
+                pushUndoState();
+            }
             e.target.value = nextCount;
             ensureChordBarsCapacity(nextCount);
             TOTAL_CHORD_BARS = nextCount;
@@ -2667,6 +2830,7 @@
                         if (activeChordBar !== null) {
                             const targetInput = document.getElementById(`chordBar${activeChordBar}_${activeChordSlot}`);
                             if (targetInput) {
+                                pushUndoState();
                                 targetInput.value = chord;
                                 chordBarsState[activeChordBar - 1].chords[activeChordSlot] = chord;
                                 advanceChordCursor(activeChordBar, activeChordSlot);
@@ -2802,7 +2966,7 @@
         let isBrushMode = false;
         let isBrushing = false;
 
-        function toggleSequenceCell(id, step, forceOn = false) {
+        function toggleSequenceCell(id, step, forceOn = false, skipUndo = false) {
             const stepDur = (60 / bpm) / 2;
             const targetTime = step * stepDur;
             const existingIdx = recordedEvents.findIndex(ev =>
@@ -2811,9 +2975,11 @@
 
             if (existingIdx !== -1) {
                 if (!forceOn) {
+                    if (!skipUndo) pushUndoState();
                     recordedEvents.splice(existingIdx, 1);
                 }
             } else {
+                if (!skipUndo) pushUndoState();
                 recordedEvents.push({ id, time: targetTime });
                 recordedEvents.sort((a, b) => a.time - b.time);
                 if (Tone.context.state !== 'running') {
@@ -2878,14 +3044,15 @@
                         e.preventDefault();
                         if (isBrushMode) {
                             isBrushing = true;
-                            toggleSequenceCell(item.id, s, true);
+                            pushUndoState();
+                            toggleSequenceCell(item.id, s, true, true);
                         } else {
-                            toggleSequenceCell(item.id, s, false);
+                            toggleSequenceCell(item.id, s, false, false);
                         }
                     });
                     cell.addEventListener('pointerenter', () => {
                         if (isBrushMode && isBrushing) {
-                            toggleSequenceCell(item.id, s, true);
+                            toggleSequenceCell(item.id, s, true, true);
                         }
                     });
                     cellsWrap.appendChild(cell);
@@ -2953,6 +3120,7 @@
             buildChordBars();
             renderKeyChords('C');
             updateActiveBarUI();
+            updateUndoButtonUI();
             applyViewMode('chord');
         });
     </script>
