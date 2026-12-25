@@ -165,9 +165,20 @@
             <p class="text-[11px] text-zinc-400">誰でも直感で作曲できるスタジオ</p>
         </div>
         <div class="flex flex-wrap items-center gap-3 bg-zinc-900/80 border border-zinc-800 rounded-xl px-3 py-1.5">
-            <button id="toggleViewBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 hover:bg-amber-400 text-zinc-950 border border-amber-300 transition cursor-pointer">
-                表示: コード入力
-            </button>
+            <div class="flex items-center rounded-lg overflow-hidden border border-zinc-700 bg-zinc-950" role="tablist" aria-label="表示切替">
+                <button type="button" data-view="chord" class="view-tab-btn px-2.5 py-1 text-[11px] font-bold bg-amber-500 text-zinc-950 transition cursor-pointer">
+                    コード入力
+                </button>
+                <button type="button" data-view="drum" class="view-tab-btn px-2.5 py-1 text-[11px] font-bold text-zinc-300 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">
+                    ドラム
+                </button>
+                <button type="button" data-view="guide" class="view-tab-btn px-2.5 py-1 text-[11px] font-bold text-zinc-300 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">
+                    押さえ方
+                </button>
+                <button type="button" data-view="solo" class="view-tab-btn px-2.5 py-1 text-[11px] font-bold text-zinc-300 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">
+                    ソロ
+                </button>
+            </div>
             <label class="flex items-center gap-1.5 text-xs font-semibold text-zinc-300 cursor-pointer">
                 <input id="clickToggle" type="checkbox" checked class="accent-amber-400 w-3.5 h-3.5">
                 クリック音
@@ -185,9 +196,6 @@
             <button id="stopBtn" disabled class="px-3 py-1.5 rounded-xl text-xs font-bold bg-black text-zinc-800 border border-zinc-900 cursor-default select-none">
                 停止
             </button>
-            <button id="undoBtn" type="button" disabled title="直前の操作を取り消す (Ctrl+Z)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-800 text-zinc-500 border border-zinc-700 transition cursor-not-allowed">
-                ↩ 元に戻す
-            </button>
             <button id="clearBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-800 hover:bg-rose-900/50 text-zinc-400 hover:text-rose-200 border border-zinc-700 transition cursor-pointer">
                 クリア
             </button>
@@ -196,6 +204,9 @@
             </button>
             <button id="topStopBtn" type="button" class="px-5 py-2 rounded-xl text-sm font-extrabold bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-600 shadow-md transition cursor-pointer">
                 ■ 停止
+            </button>
+            <button id="undoBtn" type="button" disabled title="直前の操作を取り消す (Ctrl+Z)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-800 text-zinc-500 border border-zinc-700 transition cursor-not-allowed">
+                ↩ 元に戻す
             </button>
         </div>
 
@@ -295,6 +306,72 @@
         </div>
     </section>
 
+    <!-- ソロキーボード画面（2オクターブ・スケール案内・5音色） -->
+    <section id="soloKeyboardView" class="hidden w-full max-w-[820px] bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-lg mb-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+                <h2 class="text-sm font-bold text-amber-300 flex items-center gap-2">
+                    <span>🎹 ソロキーボード</span>
+                    <span id="soloKeyBadge" class="text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/40 px-2 py-0.5 rounded-lg">調: C</span>
+                </h2>
+                <p class="text-[11px] text-zinc-400">選択中の調に合う鍵盤をガイド表示（緑: ルート音 / 青: 合う音）</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <label for="soloToneSelect" class="text-[11px] font-bold text-zinc-300">音色:</label>
+                <select id="soloToneSelect" class="bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-amber-300 focus:outline-none focus:border-amber-400">
+                    <option value="synth">1. シンセリード</option>
+                    <option value="piano">2. ピアノ</option>
+                    <option value="organ">3. オルガン</option>
+                    <option value="harmonica">4. ハーモニカ</option>
+                    <option value="flute">5. フルート</option>
+                </select>
+                <label class="flex items-center gap-1.5 text-[11px] font-bold text-zinc-300 cursor-pointer bg-zinc-950 border border-zinc-700 rounded-lg px-2.5 py-1.5">
+                    <input id="soloGuideToggle" type="checkbox" checked class="accent-sky-400 w-3.5 h-3.5">
+                    ガイド表示
+                </label>
+                <div class="flex items-center gap-1 bg-zinc-950 border border-zinc-700 rounded-lg px-1.5 py-1">
+                    <button id="soloOctaveDownBtn" type="button" title="1オクターブ下げる" class="w-6 h-6 rounded-md text-xs font-extrabold bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-zinc-700 transition cursor-pointer">-</button>
+                    <span id="soloOctaveLabel" class="w-16 text-center text-[11px] font-bold text-zinc-200 select-none">Oct: 0</span>
+                    <button id="soloOctaveUpBtn" type="button" title="1オクターブ上げる" class="w-6 h-6 rounded-md text-xs font-extrabold bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-zinc-700 transition cursor-pointer">+</button>
+                </div>
+                <button id="soloMidiConnectBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-600/25 hover:bg-indigo-600/45 text-indigo-300 border border-indigo-500/60 transition cursor-pointer">
+                    🎹 MIDI接続
+                </button>
+                <span id="soloMidiStatus" class="text-[10px] font-bold text-zinc-400">未接続</span>
+            </div>
+        </div>
+
+        <!-- リアルタイム録音コントロール（最高16分音符単位） -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 bg-zinc-950/70 border border-zinc-800 rounded-xl p-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="soloRecStartBtn" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-500 text-white border border-rose-400 shadow-sm transition cursor-pointer">
+                    ● 録音開始
+                </button>
+                <button id="soloRecStopBtn" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-600 transition cursor-pointer">
+                    ■ 停止
+                </button>
+                <button id="soloClearAllBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-900/50 hover:bg-rose-800/70 text-rose-200 border border-rose-700/60 transition cursor-pointer">
+                    全クリア
+                </button>
+            </div>
+            <span id="soloRecStatus" class="text-[11px] font-bold text-zinc-400">待機中（16分音符単位 / 記録: 0音）</span>
+        </div>
+
+        <!-- 2オクターブ鍵盤 -->
+        <div class="overflow-x-auto pb-2 mb-4">
+            <div id="soloKeyboardKeys" class="relative h-44 mx-auto" style="width: 672px;"></div>
+        </div>
+
+        <!-- 小節ごとの録音インジケーター（16分割） -->
+        <div>
+            <div class="flex items-center justify-between mb-1.5">
+                <span id="soloSelectedBarLabel" class="text-[11px] font-bold text-indigo-300">録音状況（各小節16分音符）</span>
+                <span class="text-[10px] text-zinc-400">水色の点をつまんで左右で移動・上下で離す</span>
+            </div>
+            <div id="soloBarsGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5"></div>
+        </div>
+    </section>
+
     <!-- コード入力画面（表示切替で表示） -->
     <section id="chordView" class="w-full max-w-[820px] bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-lg">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -308,7 +385,7 @@
                 </h2>
                 <p class="text-[11px] text-zinc-400">調を選ぶと対応するコードが表示されます。上のコードを押すか、ドラッグ＆ドロップして小節に入力できます。</p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <button id="chordCopyBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer">
                     📋 コピー
                 </button>
@@ -463,7 +540,12 @@
                     divisions: bar.divisions,
                     chords: [...bar.chords],
                     inversions: bar.inversions ? [...bar.inversions] : [0, 0, 0, 0]
-                }))
+                })),
+                soloBarsState: soloBarsState.slice(0, TOTAL_CHORD_BARS).map(bar => ({
+                    divisions: bar.divisions,
+                    notes: [...bar.notes]
+                })),
+                soloEvents: soloEvents.map(ev => ({ bar: ev.bar, step16: ev.step16, note: ev.note }))
             };
         }
 
@@ -509,19 +591,31 @@
                     inversions: Array.isArray(bar.inversions) ? [...bar.inversions, 0, 0, 0, 0].slice(0, 4) : [0, 0, 0, 0]
                 };
             });
-
-            const keySel = document.getElementById('keySelect');
-            if (keySel && prev.key && KEY_DATA[prev.key]) {
-                keySel.value = prev.key;
-                renderKeyChords(prev.key);
+            if (Array.isArray(prev.soloBarsState)) {
+                ensureSoloBarsCapacity(TOTAL_CHORD_BARS);
+                prev.soloBarsState.forEach((bar, idx) => {
+                    soloBarsState[idx] = {
+                        divisions: bar.divisions || 1,
+                        notes: Array.isArray(bar.notes) ? [...bar.notes, '', '', '', ''].slice(0, 4) : ['', '', '', '']
+                    };
+                });
+            }
+            if (Array.isArray(prev.soloEvents)) {
+                soloEvents = prev.soloEvents.map(ev => ({ bar: ev.bar, step16: ev.step16, note: ev.note }));
             }
 
             if (activeChordBar !== null && activeChordBar > TOTAL_CHORD_BARS) {
                 activeChordBar = TOTAL_CHORD_BARS;
                 activeChordSlot = 0;
             }
+            if (activeSoloBar !== null && activeSoloBar > TOTAL_CHORD_BARS) {
+                activeSoloBar = TOTAL_CHORD_BARS;
+                activeSoloSlot = 0;
+            }
             buildChordBars();
             updateActiveBarUI();
+            buildSoloBars();
+            updateActiveSoloBarUI();
             updateUndoButtonUI();
 
             const btn = document.getElementById('undoBtn');
@@ -547,6 +641,8 @@
         let chordVolume = 0.75;
         let bassVolume = 0.80;
         let chordTone = 'synth'; // 'synth' | 'piano' | 'guitar'
+        let soloTone = 'synth';  // 'synth' | 'piano' | 'organ' | 'harmonica' | 'flute'
+        let soloSynths = null;
         let isArpeggioEnabled = false;
         let isBassEnabled = false;
         let bassPattern = 'A'; // 'A' | 'B' | 'C'
@@ -652,6 +748,31 @@
                 oscillator: { type: 'triangle' },
                 envelope: { attack: 0.01, decay: 0.25, sustain: 0.35, release: 0.3 }
             }).connect(bassFilter);
+
+            // ソロキーボード用 5種類の音色
+            const soloGain = new Tone.Gain(0.65).connect(limiter);
+            soloSynths = {
+                synth: new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'sawtooth' },
+                    envelope: { attack: 0.01, decay: 0.2, sustain: 0.5, release: 0.35 }
+                }).connect(new Tone.Filter(2200, 'lowpass').connect(soloGain)),
+                piano: new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'sine2' },
+                    envelope: { attack: 0.01, decay: 0.7, sustain: 0.2, release: 1.0 }
+                }).connect(new Tone.Filter(2000, 'lowpass').connect(soloGain)),
+                organ: new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'square' },
+                    envelope: { attack: 0.015, decay: 0.1, sustain: 0.85, release: 0.15 }
+                }).connect(new Tone.Filter(1400, 'lowpass').connect(new Tone.Gain(0.55)).connect(soloGain)),
+                harmonica: new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'sawtooth' },
+                    envelope: { attack: 0.06, decay: 0.15, sustain: 0.75, release: 0.25 }
+                }).connect(new Tone.Filter(1800, 'bandpass').connect(new Tone.Gain(1.3)).connect(soloGain)),
+                flute: new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.08, decay: 0.2, sustain: 0.7, release: 0.5 }
+                }).connect(new Tone.Filter(1600, 'lowpass').connect(soloGain))
+            };
         }
 
         const NOTE_MAP = {
@@ -670,8 +791,7 @@
             const rootSemi = NOTE_MAP[rootStr];
             if (rootSemi === undefined) return [];
 
-            // ルート音（C3〜B3）
-            let intervals = [0, 4, 7]; // メジャー
+            let intervals = [0, 4, 7];
             if (rest.includes('m7(♭5)') || rest.includes('m7(b5)') || rest.includes('ø')) {
                 intervals = [0, 3, 6, 10];
             } else if (rest.startsWith('m7')) {
@@ -692,39 +812,29 @@
                 intervals = [0, 2, 7];
             }
 
-            const baseMidi = 48 + rootSemi; // C3基準
+            const baseMidi = 48 + rootSemi;
             const midiNotes = intervals.map(iv => baseMidi + iv);
             const inv = ((inversion % 4) + 4) % 4;
-
-            // 転回形の適用: 0=基本形(ドミソ), 1=第1転回形(ミソド), 2=第2転回形(ソドミ), 3=1オクターブ高い基本形(ドミソ↑)
             if (inv === 1) {
                 midiNotes.push(midiNotes.shift() + 12);
             } else if (inv === 2) {
                 midiNotes.push(midiNotes.shift() + 12);
                 midiNotes.push(midiNotes.shift() + 12);
             } else if (inv === 3) {
-                for (let i = 0; i < midiNotes.length; i++) {
-                    midiNotes[i] += 12;
-                }
+                for (let i = 0; i < midiNotes.length; i++) midiNotes[i] += 12;
             }
-
             return midiNotes.map(m => Tone.Frequency(m, 'midi').toNote());
         }
 
         function playChord(chordName, inversion = 0) {
             const notes = getChordNotes(chordName, inversion);
             if (!notes.length) return;
-            if (Tone.context.state !== 'running') {
-                Tone.start();
-            }
+            if (Tone.context.state !== 'running') Tone.start();
             initAudio();
             try {
                 const now = Tone.now();
                 if (chordTone === 'guitar' && guitarSynth) {
-                    // 低音弦から高音弦へ少しずらしてギターのストローク風に演奏
-                    notes.forEach((n, idx) => {
-                        guitarSynth.triggerAttackRelease(n, '2n', now + idx * 0.028);
-                    });
+                    notes.forEach((n, idx) => guitarSynth.triggerAttackRelease(n, '2n', now + idx * 0.028));
                 } else if (chordTone === 'piano' && pianoSynth) {
                     pianoSynth.triggerAttackRelease(notes, '2n', now);
                 } else if (chordSynth) {
@@ -738,16 +848,10 @@
         function playArpeggioNote(chordName, inversion = 0, stepInBar = 0) {
             const notes = getChordNotes(chordName, inversion);
             if (!notes.length) return;
-            if (Tone.context.state !== 'running') {
-                Tone.start();
-            }
+            if (Tone.context.state !== 'running') Tone.start();
             initAudio();
-            // 往復アルペジオ（例: 3和音なら 0,1,2,1 / 4和音なら 0,1,2,3,2,1）
-            const seq = notes.length >= 4
-                ? [0, 1, 2, 3, 2, 1, 2, 3]
-                : [0, 1, 2, 1, 0, 1, 2, 1];
-            const noteIdx = seq[stepInBar % seq.length] % notes.length;
-            const note = notes[noteIdx];
+            const seq = notes.length >= 4 ? [0, 1, 2, 3, 2, 1, 2, 3] : [0, 1, 2, 1, 0, 1, 2, 1];
+            const note = notes[seq[stepInBar % seq.length] % notes.length];
             try {
                 const now = Tone.now();
                 if (chordTone === 'guitar' && guitarSynth) {
@@ -768,7 +872,7 @@
             if (!match) return null;
             const rootSemi = NOTE_MAP[match[1]];
             if (rootSemi === undefined) return null;
-            return 36 + rootSemi; // C2基準のベース音域
+            return 36 + rootSemi;
         }
 
         function playBassStep(chordName, stepInBar) {
@@ -778,16 +882,13 @@
             try {
                 const t = safeTime('bass');
                 if (bassPattern === 'A') {
-                    // パターンA: ルート弾き（1, 3, 5, 7ステップ＝4分音符）
                     if (stepInBar % 2 === 0) {
                         bassSynth.triggerAttackRelease(Tone.Frequency(rootMidi, 'midi').toNote(), '4n', t);
                     }
                 } else if (bassPattern === 'B') {
-                    // パターンB: オクターブ交互（8分音符でルート⇔+1オクターブ）
                     const midi = (stepInBar % 2 === 0) ? rootMidi : rootMidi + 12;
                     bassSynth.triggerAttackRelease(Tone.Frequency(midi, 'midi').toNote(), '8n', t);
                 } else if (bassPattern === 'C') {
-                    // パターンC: ルート＆5度の動きのあるベース
                     const pattern = [0, 0, 7, 0, 0, 7, 12, 7];
                     const iv = pattern[stepInBar % pattern.length];
                     bassSynth.triggerAttackRelease(Tone.Frequency(rootMidi + iv, 'midi').toNote(), '8n', t);
@@ -810,34 +911,18 @@
             try {
                 const t = safeTime(id);
                 switch (id) {
-                    case 'kick':
-                        synths.kick.triggerAttackRelease('C1', '8n', t);
-                        break;
+                    case 'kick': synths.kick.triggerAttackRelease('C1', '8n', t); break;
                     case 'snare':
                         synths.snareNoise.triggerAttackRelease('16n', t);
                         synths.snareBody.triggerAttackRelease('E3', '16n', t);
                         break;
-                    case 'hh_close':
-                        synths.hh_close.triggerAttackRelease('32n', t);
-                        break;
-                    case 'hh_open':
-                        synths.hh_open.triggerAttackRelease('4n', t);
-                        break;
-                    case 'crash':
-                        synths.crash.triggerAttackRelease('2n', t);
-                        break;
-                    case 'ride':
-                        synths.ride.triggerAttackRelease('4n', t);
-                        break;
-                    case 'tom_hi':
-                        synths.tom_hi.triggerAttackRelease('D3', '8n', t);
-                        break;
-                    case 'tom_low':
-                        synths.tom_low.triggerAttackRelease('A2', '8n', t);
-                        break;
-                    case 'floor':
-                        synths.floor.triggerAttackRelease('F2', '8n', t);
-                        break;
+                    case 'hh_close': synths.hh_close.triggerAttackRelease('32n', t); break;
+                    case 'hh_open': synths.hh_open.triggerAttackRelease('4n', t); break;
+                    case 'crash': synths.crash.triggerAttackRelease('2n', t); break;
+                    case 'ride': synths.ride.triggerAttackRelease('4n', t); break;
+                    case 'tom_hi': synths.tom_hi.triggerAttackRelease('D3', '8n', t); break;
+                    case 'tom_low': synths.tom_low.triggerAttackRelease('A2', '8n', t); break;
+                    case 'floor': synths.floor.triggerAttackRelease('F2', '8n', t); break;
                 }
             } catch (e) {
                 console.warn('Drum trigger error:', e);
@@ -850,7 +935,7 @@
         const STEPS_PER_BAR = 8;
         const TOTAL_STEPS = TOTAL_BARS * STEPS_PER_BAR;
         let bpm = 120;
-        let loopState = 'idle'; // 'idle' | 'armed' | 'recording' | 'playing'
+        let loopState = 'idle';
         let loopStartTime = 0;
         let recordedEvents = [];
         let rafId = null;
@@ -860,7 +945,11 @@
         let lastActiveStep = -1;
         let totalElapsedBars = 0;
         let lastPlayedChordKey = '';
+        let lastPlayedSoloKey = '';
         let lastPlayedBassKey = '';
+        let isSoloRecording = false;
+        let currentPlayingBar = 1;
+        let soloEvents = []; // { bar: 1..N, step16: 0..15, note: 'C4' }
         let isClickEnabled = true;
         let isQuantizeEnabled = true;
 
@@ -880,34 +969,22 @@
             const statusEl = document.getElementById('loopStatus');
             const barEl = document.getElementById('barCounter');
             const progEl = document.getElementById('loopProgress');
-            const playBtn = document.getElementById('playBtn');
-
             const loopDur = getLoopDuration();
             const pct = loopState === 'idle' ? 0 : Math.min(100, (elapsedSec / loopDur) * 100);
-            progEl.style.width = `${pct}%`;
-
+            if (progEl) progEl.style.width = `${pct}%`;
             const currentBar = Math.min(TOTAL_BARS, Math.floor((elapsedSec / loopDur) * TOTAL_BARS) + 1);
-            barEl.textContent = `Bar ${currentBar} / ${TOTAL_BARS}`;
-
-            if (loopState === 'recording') {
-                statusEl.textContent = `録音中 (${TOTAL_BARS}小節)`;
-                statusEl.className = 'text-rose-400';
-            } else if (loopState === 'playing') {
-                statusEl.textContent = 'リピート再生中';
-                statusEl.className = 'text-emerald-400';
-            } else {
-                statusEl.textContent = '待機中';
-                statusEl.className = 'text-zinc-400';
-            }
-
-            if (playBtn) {
-                playBtn.innerHTML = '<span>▶ 再生</span>';
-                playBtn.className = 'px-5 py-2 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 shadow-md transition flex items-center gap-1.5 cursor-pointer';
-            }
-            const topPlayBtn = document.getElementById('topPlayBtn');
-            if (topPlayBtn) {
-                topPlayBtn.innerHTML = '<span>▶ 再生</span>';
-                topPlayBtn.className = 'px-5 py-2 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 shadow-md transition flex items-center gap-1.5 cursor-pointer';
+            if (barEl) barEl.textContent = `Bar ${currentBar} / ${TOTAL_BARS}`;
+            if (statusEl) {
+                if (loopState === 'recording') {
+                    statusEl.textContent = `録音中 (${TOTAL_BARS}小節)`;
+                    statusEl.className = 'text-rose-400';
+                } else if (loopState === 'playing') {
+                    statusEl.textContent = 'リピート再生中';
+                    statusEl.className = 'text-emerald-400';
+                } else {
+                    statusEl.textContent = '待機中';
+                    statusEl.className = 'text-zinc-400';
+                }
             }
         }
 
@@ -917,43 +994,41 @@
                 rafId = null;
             }
             const currentSession = ++loopSessionId;
-
             function tick() {
                 if (currentSession !== loopSessionId || (loopState !== 'recording' && loopState !== 'playing')) {
                     rafId = null;
                     return;
                 }
-
                 const now = Tone.now();
                 const loopDur = getLoopDuration();
                 let elapsed = now - loopStartTime;
-
                 if (elapsed >= loopDur) {
                     loopStartTime += loopDur;
                     elapsed = elapsed % loopDur;
                     totalElapsedBars += TOTAL_BARS;
                     lastPlayedLoopPos = -0.001;
                     lastBeatIndex = -1;
-                    if (loopState === 'recording') {
-                        loopState = 'playing';
-                    }
+                    if (loopState === 'recording') loopState = 'playing';
                 }
 
-                // コード再生（入力済みの最終小節までを自動ループ・2/4分割にも対応）
                 let lastFilledBar = 0;
                 for (let b = TOTAL_CHORD_BARS; b >= 1; b--) {
                     const st = chordBarsState[b - 1];
-                    if (st && st.chords.slice(0, st.divisions).some(c => c && c.trim() !== '')) {
+                    const hasChord = st && st.chords.slice(0, st.divisions).some(c => c && c.trim() !== '');
+                    const hasSolo = soloEvents.some(ev => ev.bar === b);
+                    if (hasChord || hasSolo) {
                         lastFilledBar = b;
                         break;
                     }
                 }
+                const chordLoopBars = Math.max(TOTAL_BARS, Math.ceil(Math.max(lastFilledBar, TOTAL_BARS) / TOTAL_BARS) * TOTAL_BARS);
+                const barDur = (60 / bpm) * BEATS_PER_BAR;
+                const barInLoop = Math.floor(elapsed / barDur);
+                const currentChordBar = ((totalElapsedBars + barInLoop) % chordLoopBars) + 1;
+                currentPlayingBar = currentChordBar;
+                const barPos = (elapsed % barDur) / barDur;
+
                 if (lastFilledBar > 0) {
-                    const chordLoopBars = Math.max(TOTAL_BARS, Math.ceil(lastFilledBar / TOTAL_BARS) * TOTAL_BARS);
-                    const barDur = (60 / bpm) * BEATS_PER_BAR;
-                    const barInLoop = Math.floor(elapsed / barDur);
-                    const currentChordBar = ((totalElapsedBars + barInLoop) % chordLoopBars) + 1;
-                    const barPos = (elapsed % barDur) / barDur;
                     const st = chordBarsState[currentChordBar - 1];
                     const div = st ? st.divisions : 1;
                     const slotIdx = Math.min(div - 1, Math.floor(barPos * div));
@@ -962,9 +1037,7 @@
                     const chordInv = (st && st.inversions && st.inversions[slotIdx]) ? st.inversions[slotIdx] : 0;
                     if (chordKey !== lastPlayedChordKey) {
                         lastPlayedChordKey = chordKey;
-                        if (chordName && !isArpeggioEnabled) {
-                            playChord(chordName, chordInv);
-                        }
+                        if (chordName && !isArpeggioEnabled) playChord(chordName, chordInv);
                         highlightPlayingChord(currentChordBar, slotIdx);
                         if (chordName) {
                             currentGuideChord = chordName;
@@ -972,18 +1045,26 @@
                             renderChordGuideDiagram();
                         }
                     }
-                    // アルペジオ・ベース再生（8分音符ステップごと）
+
                     const stepInBar = Math.min(STEPS_PER_BAR - 1, Math.floor(barPos * STEPS_PER_BAR));
                     const bassKey = `${totalElapsedBars + barInLoop}-${stepInBar}`;
                     if (bassKey !== lastPlayedBassKey) {
                         lastPlayedBassKey = bassKey;
                         if (chordName) {
-                            if (isArpeggioEnabled) {
-                                playArpeggioNote(chordName, chordInv, stepInBar);
-                            }
+                            if (isArpeggioEnabled) playArpeggioNote(chordName, chordInv, stepInBar);
                             playBassStep(chordName, stepInBar);
                         }
                     }
+                }
+
+                // ソロキーボード録音データの自動再生（最高16分音符単位）
+                const step16InBar = Math.min(15, Math.floor(barPos * 16));
+                const soloKey = `${totalElapsedBars + barInLoop}-${step16InBar}`;
+                if (soloKey !== lastPlayedSoloKey) {
+                    lastPlayedSoloKey = soloKey;
+                    const matches = soloEvents.filter(ev => ev.bar === currentChordBar && ev.step16 === step16InBar);
+                    matches.forEach(ev => playSoloNoteByName(ev.note));
+                    highlightPlayingSolo(currentChordBar);
                 }
 
                 const beatDur = 60 / bpm;
@@ -1016,15 +1097,14 @@
                     rafId = null;
                 }
             }
-
             rafId = requestAnimationFrame(tick);
         }
 
         // --- ●ボタンUI生成 ---
         function buildKit() {
             const stage = document.getElementById('drumStage');
+            if (!stage) return;
             stage.innerHTML = '';
-
             KIT.forEach(item => {
                 const el = document.createElement('button');
                 el.id = `drum-${item.id}`;
@@ -1032,31 +1112,25 @@
                 el.className = `drum-pad ${item.type}${item.shift ? ' shift-right' : ''}`;
                 el.style.gridColumn = item.col;
                 el.style.gridRow = item.row;
-
                 const keyLabel = item.key === ' ' ? 'SPACE' : item.key.toUpperCase();
                 el.innerHTML = `
                     <span class="text-[11px] sm:text-xs font-extrabold tracking-tight drop-shadow-sm pointer-events-none leading-tight text-center">${item.name}</span>
                     <span class="text-[9px] opacity-70 font-bold pointer-events-none mt-0.5">[${keyLabel}]</span>
                 `;
-
-                const onHit = (e) => {
+                el.addEventListener('pointerdown', (e) => {
                     e.preventDefault();
                     triggerHit(item.id, el);
-                };
-                el.addEventListener('pointerdown', onHit);
-
+                });
                 stage.appendChild(el);
             });
         }
 
         function triggerHitVisualAndSound(id, el) {
             playDrum(id);
-
             el.classList.remove('hit');
             void el.offsetWidth;
             el.classList.add('hit');
             setTimeout(() => el.classList.remove('hit'), 100);
-
             const ripple = document.createElement('div');
             ripple.className = 'ripple-ring';
             el.appendChild(ripple);
@@ -1064,16 +1138,12 @@
         }
 
         function triggerHit(id, el) {
-            if (Tone.context.state !== 'running') {
-                Tone.start();
-            }
+            if (Tone.context.state !== 'running') Tone.start();
             initAudio();
-
             if (loopState === 'recording' || loopState === 'playing') {
                 const loopDur = getLoopDuration();
                 const rawOffset = (Tone.now() - loopStartTime) % loopDur;
                 const offset = quantizeTime(rawOffset);
-
                 const isDuplicate = recordedEvents.some(ev => ev.id === id && Math.abs(ev.time - offset) < 0.01);
                 if (!isDuplicate) {
                     pushUndoState();
@@ -1082,17 +1152,12 @@
                     renderSequenceGrid();
                 }
             }
-
             triggerHitVisualAndSound(id, el);
         }
 
-        // --- キーボード操作 ---
         window.addEventListener('keydown', (e) => {
-            // Ctrl+Z / Cmd+Z で Undo（元に戻す）
-            if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
-                if (document.activeElement && document.activeElement.tagName === 'INPUT' && document.activeElement.type === 'text') {
-                    return;
-                }
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+                if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
                 e.preventDefault();
                 undo();
                 return;
@@ -1108,15 +1173,15 @@
             }
         });
 
-        // --- ボタン操作 ---
         function stopPlayback() {
             loopSessionId++;
             loopState = 'idle';
+            isSoloRecording = false;
+            updateSoloRecUI();
             if (rafId !== null) {
                 cancelAnimationFrame(rafId);
                 rafId = null;
             }
-            // シンバルやクリック音の残りも即座にリリースして止める
             try {
                 if (synths) {
                     Object.values(synths).forEach(s => {
@@ -1129,14 +1194,16 @@
                     try { clickSynth.triggerRelease(); } catch (e) {}
                 }
             } catch (e) {}
-
             lastPlayedLoopPos = -1;
             lastBeatIndex = -1;
             lastActiveStep = -1;
             totalElapsedBars = 0;
             lastPlayedChordKey = '';
+            lastPlayedSoloKey = '';
             lastPlayedBassKey = '';
+            currentPlayingBar = 1;
             highlightPlayingChord(-1, -1);
+            highlightPlayingSolo(-1);
             updatePlayhead(-1);
             updateLooperUI(0);
         }
@@ -1161,74 +1228,359 @@
             lastActiveStep = -1;
             totalElapsedBars = 0;
             lastPlayedChordKey = '';
+            lastPlayedSoloKey = '';
             lastPlayedBassKey = '';
             updateLooperUI(0);
             startLoopEngine();
         }
 
+        document.getElementById('topPlayBtn').addEventListener('click', togglePlayStop);
         document.getElementById('playBtn').addEventListener('click', togglePlayStop);
 
-        document.getElementById('topPlayBtn').addEventListener('click', togglePlayStop);
-
-        document.getElementById('seqStopBtn').addEventListener('click', (e) => {
-            if (e) {
-                e.preventDefault();
-                e.stopPropagation();
-            }
-            stopPlayback();
-        });
-
         document.getElementById('topStopBtn').addEventListener('click', (e) => {
-            if (e) {
-                e.preventDefault();
-                e.stopPropagation();
-            }
+            if (e) { e.preventDefault(); e.stopPropagation(); }
             stopPlayback();
         });
-
+        document.getElementById('seqStopBtn').addEventListener('click', (e) => {
+            if (e) { e.preventDefault(); e.stopPropagation(); }
+            stopPlayback();
+        });
         document.getElementById('stopBtn').addEventListener('click', (e) => {
-            if (e) {
-                e.preventDefault();
-                e.stopPropagation();
-            }
+            if (e) { e.preventDefault(); e.stopPropagation(); }
             stopPlayback();
         });
-
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            stopPlayback();
+            if (recordedEvents.length > 0) pushUndoState();
+            recordedEvents = [];
+            renderSequenceGrid();
+        });
         document.getElementById('undoBtn').addEventListener('click', () => {
             undo();
         });
 
-        document.getElementById('clearBtn').addEventListener('click', () => {
+        function updateSoloRecUI() {
+            const startBtn = document.getElementById('soloRecStartBtn');
+            const statusEl = document.getElementById('soloRecStatus');
+            if (startBtn) {
+                if (isSoloRecording) {
+                    startBtn.textContent = '● 録音中...';
+                    startBtn.className = 'px-3 py-1 rounded-lg text-[11px] font-bold bg-rose-500 text-white border border-rose-200 ring-2 ring-rose-400/70 shadow-sm transition cursor-pointer animate-pulse';
+                } else {
+                    startBtn.textContent = '● 録音開始';
+                    startBtn.className = 'px-3 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-500 text-white border border-rose-400 shadow-sm transition cursor-pointer';
+                }
+            }
+            if (statusEl) {
+                if (isSoloRecording) {
+                    statusEl.textContent = '録音中（鍵盤を弾くと16分音符単位で記録）';
+                    statusEl.className = 'text-[11px] font-bold text-rose-400';
+                } else {
+                    statusEl.textContent = `待機中（16分音符単位 / 記録: ${soloEvents.length}音）`;
+                    statusEl.className = 'text-[11px] font-bold text-zinc-400';
+                }
+            }
+        }
+
+        function highlightPlayingSolo(bar) {
+            document.querySelectorAll('.solo-bar-card').forEach(card => {
+                const b = parseInt(card.dataset.bar, 10);
+                if (b === bar) {
+                    card.classList.add('ring-2', 'ring-emerald-400', 'bg-emerald-500/20');
+                } else {
+                    card.classList.remove('ring-2', 'ring-emerald-400', 'bg-emerald-500/20');
+                }
+            });
+        }
+
+        function buildSoloBars() {
+            const grid = document.getElementById('soloBarsGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            for (let b = 1; b <= TOTAL_CHORD_BARS; b++) {
+                const barEvents = soloEvents.filter(ev => ev.bar === b);
+                const card = document.createElement('div');
+                card.dataset.bar = b;
+                card.className = `solo-bar-card rounded-lg border px-1.5 py-1.5 flex flex-col gap-1 transition ${
+                    barEvents.length > 0 ? 'bg-sky-950/40 border-sky-500/60' : 'bg-zinc-950 border-zinc-800'
+                }`;
+
+                const header = document.createElement('div');
+                header.className = 'flex items-center justify-between text-[9px] font-bold';
+                header.innerHTML = `<span class="text-zinc-400">${b}</span><span class="${barEvents.length > 0 ? 'text-sky-300' : 'text-zinc-600'}">${barEvents.length > 0 ? barEvents.length + '音' : '-'}</span>`;
+                card.appendChild(header);
+
+                // 16分音符ステップのミニインジケーター（16分割・つまんで左右移動／上下で離す）
+                const strip = document.createElement('div');
+                strip.className = 'grid grid-cols-16 gap-[1px] h-3 w-full';
+                strip.style.gridTemplateColumns = 'repeat(16, minmax(0, 1fr))';
+                for (let st = 0; st < 16; st++) {
+                    const hit = barEvents.some(ev => ev.step16 === st);
+                    const dot = document.createElement('div');
+                    dot.dataset.bar = b;
+                    dot.dataset.step16 = st;
+                    dot.className = `solo-step-dot rounded-[1px] transition-colors ${
+                        hit
+                            ? 'bg-sky-400 hover:bg-amber-300 cursor-grab active:cursor-grabbing'
+                            : 'bg-zinc-800/80'
+                    }`;
+                    if (hit) {
+                        dot.title = `${b}小節目 ${st + 1}/16（ドラッグ: 左右で移動 / 上下で離す）`;
+                        dot.addEventListener('pointerdown', (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            startSoloStepDrag(b, st, e.clientX, e.clientY, dot);
+                        });
+                    }
+                    strip.appendChild(dot);
+                }
+                card.appendChild(strip);
+
+                card.title = barEvents.length > 0 ? barEvents.map(ev => `${ev.step16 + 1}/16: ${ev.note}`).join(', ') : `${b}小節目（空）`;
+                grid.appendChild(card);
+            }
+            updateSoloRecUI();
+        }
+
+        // --- ソロキーボード録音済みステップのドラッグ移動（左右で移動・上下で離す） ---
+        let soloDragState = null;
+
+        function startSoloStepDrag(bar, step16, startX, startY, dotEl) {
+            const matches = soloEvents.filter(ev => ev.bar === bar && ev.step16 === step16);
+            if (!matches.length) return;
+
+            pushUndoState();
+            soloDragState = {
+                bar,
+                step16,
+                currentBar: bar,
+                currentStep16: step16,
+                startX,
+                startY,
+                notes: matches.map(m => m.note),
+                dotWidth: Math.max(4, dotEl.getBoundingClientRect().width || 6)
+            };
+
+            document.body.style.cursor = 'grabbing';
+            const statusEl = document.getElementById('soloRecStatus');
+            if (statusEl) {
+                statusEl.textContent = `移動中: ${bar}小節 ${step16 + 1}/16（左右で移動・上下で離す）`;
+                statusEl.className = 'text-[11px] font-bold text-amber-300';
+            }
+
+            window.addEventListener('pointermove', onSoloStepDragMove);
+            window.addEventListener('pointerup', onSoloStepDragEnd);
+            window.addEventListener('pointercancel', onSoloStepDragEnd);
+        }
+
+        function onSoloStepDragMove(e) {
+            if (!soloDragState) return;
+            const dy = Math.abs(e.clientY - soloDragState.startY);
+            // カーソルを上下に大きく動かしたら「離す（移動終了）」
+            if (dy >= 28) {
+                onSoloStepDragEnd();
+                return;
+            }
+
+            const dx = e.clientX - soloDragState.startX;
+            const stepDelta = Math.round(dx / (soloDragState.dotWidth + 1));
+            const totalStepFromStart = (soloDragState.bar - 1) * 16 + soloDragState.step16 + stepDelta;
+            const maxTotalStep = TOTAL_CHORD_BARS * 16 - 1;
+            const clamped = Math.max(0, Math.min(maxTotalStep, totalStepFromStart));
+
+            const nextBar = Math.floor(clamped / 16) + 1;
+            const nextStep16 = clamped % 16;
+
+            if (nextBar !== soloDragState.currentBar || nextStep16 !== soloDragState.currentStep16) {
+                // 元の位置のイベントを新しい位置へ移動
+                soloEvents = soloEvents.filter(ev => !(ev.bar === soloDragState.currentBar && ev.step16 === soloDragState.currentStep16 && soloDragState.notes.includes(ev.note)));
+                soloDragState.notes.forEach(note => {
+                    soloEvents.push({ bar: nextBar, step16: nextStep16, note });
+                });
+                soloEvents.sort((a, b) => a.bar - b.bar || a.step16 - b.step16);
+                soloDragState.currentBar = nextBar;
+                soloDragState.currentStep16 = nextStep16;
+
+                buildSoloBars();
+                const statusEl = document.getElementById('soloRecStatus');
+                if (statusEl) {
+                    statusEl.textContent = `移動中: ${nextBar}小節 ${nextStep16 + 1}/16（左右で移動・上下で離す）`;
+                    statusEl.className = 'text-[11px] font-bold text-amber-300';
+                }
+            }
+        }
+
+        function onSoloStepDragEnd() {
+            if (!soloDragState) return;
+            soloDragState = null;
+            document.body.style.cursor = '';
+            window.removeEventListener('pointermove', onSoloStepDragMove);
+            window.removeEventListener('pointerup', onSoloStepDragEnd);
+            window.removeEventListener('pointercancel', onSoloStepDragEnd);
+            updateSoloRecUI();
+        }
+
+        document.getElementById('soloRecStartBtn').addEventListener('click', () => {
+            if (Tone.context.state !== 'running') {
+                Tone.start();
+            }
+            initAudio();
+            if (isSoloRecording) {
+                isSoloRecording = false;
+                updateSoloRecUI();
+                return;
+            }
+            isSoloRecording = true;
+            if (loopState !== 'playing' && loopState !== 'recording') {
+                loopState = 'playing';
+                loopStartTime = Tone.now();
+                lastPlayedLoopPos = -0.001;
+                lastBeatIndex = -1;
+                lastActiveStep = -1;
+                totalElapsedBars = 0;
+                lastPlayedChordKey = '';
+                lastPlayedSoloKey = '';
+                lastPlayedBassKey = '';
+                updateLooperUI(0);
+                startLoopEngine();
+            }
+            updateSoloRecUI();
+        });
+
+        document.getElementById('soloRecStopBtn').addEventListener('click', () => {
+            isSoloRecording = false;
             stopPlayback();
-            if (recordedEvents.length > 0) {
-                pushUndoState();
-            }
-            recordedEvents = [];
-            renderSequenceGrid();
+            updateSoloRecUI();
         });
 
-        document.getElementById('bpmInput').addEventListener('change', (e) => {
-            const val = parseInt(e.target.value, 10);
-            if (!isNaN(val)) {
-                const oldBpm = bpm;
-                const nextBpm = Math.max(60, Math.min(200, val));
-                if (oldBpm !== nextBpm) {
-                    pushUndoState();
-                }
-                bpm = nextBpm;
-                e.target.value = bpm;
-                if (oldBpm !== bpm && recordedEvents.length > 0) {
-                    const ratio = oldBpm / bpm;
-                    recordedEvents = recordedEvents.map(ev => ({
-                        id: ev.id,
-                        time: ev.time * ratio
-                    }));
-                    renderSequenceGrid();
-                }
-            }
+        document.getElementById('soloClearAllBtn').addEventListener('click', () => {
+            if (soloEvents.length > 0) pushUndoState();
+            soloEvents = [];
+            buildSoloBars();
+            updateSoloRecUI();
         });
 
-        // --- ドラム・コード・ベースのボリュームスライダー ---
+        // --- Web MIDI API（外部MIDIキーボード接続） ---
+        const MIDI_NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        let midiAccessObj = null;
+
+        function handleSoloMidiMessage(event) {
+            const data = event.data;
+            if (!data || data.length < 3) return;
+            const status = data[0] & 0xf0;
+            const midiNote = data[1];
+            const velocity = data[2];
+
+            // Note On (0x90) かつ velocity > 0
+            if (status === 0x90 && velocity > 0) {
+                const shiftedMidi = midiNote + soloOctaveShift * 12;
+                playSoloNote(shiftedMidi);
+
+                if (isSoloRecording && (loopState === 'playing' || loopState === 'recording')) {
+                    const pc = shiftedMidi % 12;
+                    const noteName = MIDI_NOTE_NAMES[pc] + (Math.floor(shiftedMidi / 12) - 1);
+                    const barDur = (60 / bpm) * BEATS_PER_BAR;
+                    let elapsed = Tone.now() - loopStartTime;
+                    if (elapsed < 0) elapsed = 0;
+                    const barPos = (elapsed % barDur) / barDur;
+                    const step16 = Math.min(15, Math.max(0, Math.round(barPos * 16) % 16));
+                    const currentBar = currentPlayingBar;
+
+                    const dup = soloEvents.some(ev => ev.bar === currentBar && ev.step16 === step16 && ev.note === noteName);
+                    if (!dup) {
+                        pushUndoState();
+                        soloEvents.push({ bar: currentBar, step16, note: noteName });
+                        soloEvents.sort((a, b) => a.bar - b.bar || a.step16 - b.step16);
+                        buildSoloBars();
+                    }
+                }
+            }
+        }
+
+        function bindMidiInputs() {
+            const statusEl = document.getElementById('soloMidiStatus');
+            const recStatusEl = document.getElementById('soloRecStatus');
+            const btn = document.getElementById('soloMidiConnectBtn');
+            if (!midiAccessObj) return;
+
+            let count = 0;
+            let firstName = '';
+            midiAccessObj.inputs.forEach(input => {
+                input.onmidimessage = null;
+                input.onmidimessage = handleSoloMidiMessage;
+                if (count === 0) firstName = input.name || 'MIDIキーボード';
+                count++;
+            });
+
+            if (count > 0) {
+                if (statusEl) {
+                    statusEl.textContent = `接続済: ${firstName}${count > 1 ? ` (+${count - 1})` : ''}`;
+                    statusEl.className = 'text-[10px] font-bold text-emerald-400';
+                }
+                if (recStatusEl && !isSoloRecording) {
+                    recStatusEl.textContent = `MIDI接続完了: ${firstName}`;
+                    recStatusEl.className = 'text-[11px] font-bold text-emerald-400';
+                }
+                if (btn) {
+                    btn.textContent = `🎹 MIDI接続中 (${count})`;
+                    btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/70 transition cursor-pointer';
+                }
+            } else {
+                if (statusEl) {
+                    statusEl.textContent = 'デバイス未検出（再クリックで再試行）';
+                    statusEl.className = 'text-[10px] font-bold text-amber-400';
+                }
+                if (btn) {
+                    btn.textContent = '🎹 MIDI再接続';
+                    btn.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-400/70 transition cursor-pointer';
+                }
+            }
+        }
+
+        async function connectMidiKeyboard() {
+            const statusEl = document.getElementById('soloMidiStatus');
+            const recStatusEl = document.getElementById('soloRecStatus');
+            if (!navigator.requestMIDIAccess) {
+                if (statusEl) {
+                    statusEl.textContent = 'このブラウザはMIDI非対応（Chrome / Edge推奨）';
+                    statusEl.className = 'text-[10px] font-bold text-rose-400';
+                }
+                return;
+            }
+            try {
+                if (statusEl) {
+                    statusEl.textContent = '接続中...';
+                    statusEl.className = 'text-[10px] font-bold text-amber-300';
+                }
+                if (Tone.context.state !== 'running') {
+                    await Tone.start();
+                }
+                initAudio();
+                midiAccessObj = await navigator.requestMIDIAccess({ sysex: false });
+                midiAccessObj.onstatechange = () => bindMidiInputs();
+                bindMidiInputs();
+            } catch (err) {
+                console.warn('MIDI connection error:', err);
+                const msg = err && err.name === 'SecurityError'
+                    ? 'プレビュー制限のため直接開いてください'
+                    : '接続に失敗しました（再クリックで再試行）';
+                if (statusEl) {
+                    statusEl.textContent = msg;
+                    statusEl.className = 'text-[10px] font-bold text-rose-400';
+                }
+                if (recStatusEl && !isSoloRecording) {
+                    recStatusEl.textContent = msg;
+                    recStatusEl.className = 'text-[11px] font-bold text-rose-400';
+                }
+            }
+        }
+
+        document.getElementById('soloMidiConnectBtn').addEventListener('click', connectMidiKeyboard);
+
+        document.getElementById('clickToggle').addEventListener('change', (e) => { isClickEnabled = e.target.checked; });
+        document.getElementById('quantizeToggle').addEventListener('change', (e) => { isQuantizeEnabled = e.target.checked; });
+
         document.getElementById('drumVolSlider').addEventListener('input', (e) => {
             const pct = parseInt(e.target.value, 10) || 0;
             drumVolume = pct / 100;
@@ -1236,7 +1588,6 @@
             if (valEl) valEl.textContent = `${pct}%`;
             if (drumGainNode) drumGainNode.gain.rampTo(drumVolume, 0.03);
         });
-
         document.getElementById('chordVolSlider').addEventListener('input', (e) => {
             const pct = parseInt(e.target.value, 10) || 0;
             chordVolume = pct / 100;
@@ -1244,7 +1595,6 @@
             if (valEl) valEl.textContent = `${pct}%`;
             if (chordGainNode) chordGainNode.gain.rampTo(chordVolume, 0.03);
         });
-
         document.getElementById('bassVolSlider').addEventListener('input', (e) => {
             const pct = parseInt(e.target.value, 10) || 0;
             bassVolume = pct / 100;
@@ -1253,12 +1603,10 @@
             if (bassGainNode) bassGainNode.gain.rampTo(bassVolume, 0.03);
         });
 
-        // --- プリセット「基本1」保存・読み込み（初期内蔵パターン付き） ---
         const PRESET_KEY_1 = 'finger_drum_preset_basic_1';
         const DEFAULT_PRESET_1 = {
             bpm: 120,
             steps: [
-                // 1小節目〜4小節目：定番の8ビート（HH 8分音符・Snare 2/4拍目・Kick 1/3拍目＆裏）
                 ...Array.from({ length: TOTAL_STEPS }, (_, s) => ({ id: 'hh_close', step: s })),
                 ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })),
                 ...[0, 4, 8, 12, 16, 20, 24, 28, 31].map(step => ({ id: 'kick', step })),
@@ -1269,11 +1617,7 @@
         function getPreset1Data() {
             const raw = localStorage.getItem(PRESET_KEY_1);
             if (!raw) return DEFAULT_PRESET_1;
-            try {
-                return JSON.parse(raw);
-            } catch (e) {
-                return DEFAULT_PRESET_1;
-            }
+            try { return JSON.parse(raw); } catch (e) { return DEFAULT_PRESET_1; }
         }
 
         function updatePresetBtnLabel() {
@@ -1285,10 +1629,7 @@
 
         document.getElementById('savePreset1Btn').addEventListener('click', () => {
             const stepDur = (60 / bpm) / 2;
-            const steps = recordedEvents.map(ev => ({
-                id: ev.id,
-                step: Math.round(ev.time / stepDur) % TOTAL_STEPS
-            }));
+            const steps = recordedEvents.map(ev => ({ id: ev.id, step: Math.round(ev.time / stepDur) % TOTAL_STEPS }));
             localStorage.setItem(PRESET_KEY_1, JSON.stringify({ bpm, steps }));
             const saveBtn = document.getElementById('savePreset1Btn');
             const orig = saveBtn.textContent;
@@ -1304,10 +1645,7 @@
             const bpmEl = document.getElementById('bpmInput');
             if (bpmEl) bpmEl.value = bpm;
             const stepDur = (60 / bpm) / 2;
-            recordedEvents = (data.steps || []).map(item => ({
-                id: item.id,
-                time: item.step * stepDur
-            }));
+            recordedEvents = (data.steps || []).map(item => ({ id: item.id, time: item.step * stepDur }));
             recordedEvents.sort((a, b) => a.time - b.time);
             renderSequenceGrid();
             const loadBtn = document.getElementById('loadPreset1Btn');
@@ -1316,102 +1654,24 @@
             setTimeout(() => { loadBtn.textContent = orig; }, 1000);
         });
 
-        // --- シーケンスドラム プリセット8種類（読込＆上書き保存） ---
         const DRUM_PRESET_PREFIX = 'finger_drum_seq_preset_';
         const DRUM_USER_SLOT_PREFIX = 'finger_drum_user_slot_';
-        let drumBottomViewMode = 'presets'; // 'presets' | 'slots'
+        let drumBottomViewMode = 'presets';
         const DEFAULT_DRUM_PRESETS = [
-            {
-                name: '1. 王道8ビート',
-                bpm: 120,
-                steps: [
-                    ...Array.from({ length: TOTAL_STEPS }, (_, s) => ({ id: 'hh_close', step: s })),
-                    ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })),
-                    ...[0, 4, 8, 12, 16, 20, 24, 28, 31].map(step => ({ id: 'kick', step })),
-                    { id: 'crash', step: 0 }
-                ]
-            },
-            {
-                name: '2. 4つ打ちダンス',
-                bpm: 126,
-                steps: [
-                    ...[0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30].map(step => ({ id: 'kick', step })),
-                    ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })),
-                    ...[1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31].map(step => ({ id: 'hh_open', step })),
-                    { id: 'crash', step: 0 }
-                ]
-            },
-            {
-                name: '3. ロック・ドライヴ',
-                bpm: 138,
-                steps: [
-                    ...Array.from({ length: TOTAL_STEPS }, (_, s) => ({ id: 'hh_open', step: s })),
-                    ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })),
-                    ...[0, 3, 4, 8, 11, 12, 16, 19, 20, 24, 27, 28].map(step => ({ id: 'kick', step })),
-                    { id: 'crash', step: 0 }, { id: 'crash', step: 16 }
-                ]
-            },
-            {
-                name: '4. バラード',
-                bpm: 78,
-                steps: [
-                    ...[0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30].map(step => ({ id: 'ride', step })),
-                    ...[4, 12, 20, 28].map(step => ({ id: 'snare', step })),
-                    ...[0, 7, 8, 16, 23, 24].map(step => ({ id: 'kick', step })),
-                    { id: 'crash', step: 0 }
-                ]
-            },
-            {
-                name: '5. 疾走パンク',
-                bpm: 165,
-                steps: [
-                    ...Array.from({ length: TOTAL_STEPS }, (_, s) => ({ id: 'hh_close', step: s })),
-                    ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })),
-                    ...[0, 3, 4, 7, 8, 11, 12, 15, 16, 19, 20, 23, 24, 27, 28, 31].map(step => ({ id: 'kick', step })),
-                    { id: 'crash', step: 0 }
-                ]
-            },
-            {
-                name: '6. シティポップ',
-                bpm: 112,
-                steps: [
-                    ...Array.from({ length: TOTAL_STEPS }, (_, s) => ({ id: 'hh_close', step: s })),
-                    ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })),
-                    ...[0, 5, 8, 13, 16, 21, 24, 29].map(step => ({ id: 'kick', step })),
-                    { id: 'hh_open', step: 15 }, { id: 'hh_open', step: 31 }
-                ]
-            },
-            {
-                name: '7. タム・グルーヴ',
-                bpm: 118,
-                steps: [
-                    ...[0, 8, 16, 24].map(step => ({ id: 'kick', step })),
-                    ...[2, 10, 18, 26].map(step => ({ id: 'floor', step })),
-                    ...[4, 12, 20, 28].map(step => ({ id: 'tom_low', step })),
-                    ...[6, 14, 22, 30].map(step => ({ id: 'tom_hi', step })),
-                    ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })),
-                    { id: 'crash', step: 0 }
-                ]
-            },
-            {
-                name: '8. シンプル4拍',
-                bpm: 100,
-                steps: [
-                    ...[0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30].map(step => ({ id: 'hh_close', step })),
-                    ...[4, 12, 20, 28].map(step => ({ id: 'snare', step })),
-                    ...[0, 8, 16, 24].map(step => ({ id: 'kick', step }))
-                ]
-            }
+            { name: '1. 王道8ビート', bpm: 120, steps: [...Array.from({ length: TOTAL_STEPS }, (_, s) => ({ id: 'hh_close', step: s })), ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })), ...[0, 4, 8, 12, 16, 20, 24, 28, 31].map(step => ({ id: 'kick', step })), { id: 'crash', step: 0 }] },
+            { name: '2. 4つ打ちダンス', bpm: 126, steps: [...[0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30].map(step => ({ id: 'kick', step })), ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })), ...[1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31].map(step => ({ id: 'hh_open', step })), { id: 'crash', step: 0 }] },
+            { name: '3. ロック・ドライヴ', bpm: 138, steps: [...Array.from({ length: TOTAL_STEPS }, (_, s) => ({ id: 'hh_open', step: s })), ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })), ...[0, 3, 4, 8, 11, 12, 16, 19, 20, 24, 27, 28].map(step => ({ id: 'kick', step })), { id: 'crash', step: 0 }, { id: 'crash', step: 16 }] },
+            { name: '4. バラード', bpm: 78, steps: [...[0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30].map(step => ({ id: 'ride', step })), ...[4, 12, 20, 28].map(step => ({ id: 'snare', step })), ...[0, 7, 8, 16, 23, 24].map(step => ({ id: 'kick', step })), { id: 'crash', step: 0 }] },
+            { name: '5. 疾走パンク', bpm: 165, steps: [...Array.from({ length: TOTAL_STEPS }, (_, s) => ({ id: 'hh_close', step: s })), ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })), ...[0, 3, 4, 7, 8, 11, 12, 15, 16, 19, 20, 23, 24, 27, 28, 31].map(step => ({ id: 'kick', step })), { id: 'crash', step: 0 }] },
+            { name: '6. シティポップ', bpm: 112, steps: [...Array.from({ length: TOTAL_STEPS }, (_, s) => ({ id: 'hh_close', step: s })), ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })), ...[0, 5, 8, 13, 16, 21, 24, 29].map(step => ({ id: 'kick', step })), { id: 'hh_open', step: 15 }, { id: 'hh_open', step: 31 }] },
+            { name: '7. タム・グルーヴ', bpm: 118, steps: [...[0, 8, 16, 24].map(step => ({ id: 'kick', step })), ...[2, 10, 18, 26].map(step => ({ id: 'floor', step })), ...[4, 12, 20, 28].map(step => ({ id: 'tom_low', step })), ...[6, 14, 22, 30].map(step => ({ id: 'tom_hi', step })), ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })), { id: 'crash', step: 0 }] },
+            { name: '8. シンプル4拍', bpm: 100, steps: [...[0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30].map(step => ({ id: 'hh_close', step })), ...[4, 12, 20, 28].map(step => ({ id: 'snare', step })), ...[0, 8, 16, 24].map(step => ({ id: 'kick', step }))] }
         ];
 
         function getDrumPresetData(index) {
             const raw = localStorage.getItem(DRUM_PRESET_PREFIX + index);
             if (!raw) return DEFAULT_DRUM_PRESETS[index];
-            try {
-                return JSON.parse(raw);
-            } catch (e) {
-                return DEFAULT_DRUM_PRESETS[index];
-            }
+            try { return JSON.parse(raw); } catch (e) { return DEFAULT_DRUM_PRESETS[index]; }
         }
 
         function flashDrumPresetStatus(text) {
@@ -1427,10 +1687,7 @@
             const bpmEl = document.getElementById('bpmInput');
             if (bpmEl) bpmEl.value = bpm;
             const stepDur = (60 / bpm) / 2;
-            recordedEvents = (data.steps || []).map(item => ({
-                id: item.id,
-                time: item.step * stepDur
-            }));
+            recordedEvents = (data.steps || []).map(item => ({ id: item.id, time: item.step * stepDur }));
             recordedEvents.sort((a, b) => a.time - b.time);
             renderSequenceGrid();
         }
@@ -1447,60 +1704,36 @@
                 if (titleEl) titleEl.textContent = '💾 ドラム保存スロット（8個）';
                 if (hintEl) hintEl.textContent = 'クリックで読込（未保存なら保存）／ 💾 で上書き保存';
                 if (modeBtn) modeBtn.textContent = '表示: 保存8個 ⇄ プリセット';
-
                 for (let idx = 0; idx < 8; idx++) {
                     const raw = localStorage.getItem(DRUM_USER_SLOT_PREFIX + idx);
-                    const hasData = !!raw;
                     let data = null;
-                    if (hasData) {
-                        try { data = JSON.parse(raw); } catch (e) { data = null; }
-                    }
-
+                    if (raw) { try { data = JSON.parse(raw); } catch (e) { data = null; } }
                     const card = document.createElement('div');
-                    card.className = 'flex items-center rounded-xl overflow-hidden border ' +
-                        (data ? 'border-emerald-500/70 bg-emerald-950/35' : 'border-zinc-700 bg-zinc-950');
-
+                    card.className = 'flex items-center rounded-xl overflow-hidden border ' + (data ? 'border-emerald-500/70 bg-emerald-950/35' : 'border-zinc-700 bg-zinc-950');
                     const loadBtn = document.createElement('button');
                     loadBtn.type = 'button';
-                    loadBtn.className = 'flex-1 px-2.5 py-2 text-left text-[11px] font-bold hover:bg-zinc-800/80 transition cursor-pointer truncate ' +
-                        (data ? 'text-emerald-300' : 'text-zinc-400');
+                    loadBtn.className = 'flex-1 px-2.5 py-2 text-left text-[11px] font-bold hover:bg-zinc-800/80 transition cursor-pointer truncate ' + (data ? 'text-emerald-300' : 'text-zinc-400');
                     loadBtn.textContent = data ? `保存${idx + 1} ● (BPM ${data.bpm || 120})` : `保存${idx + 1}（空）`;
-                    loadBtn.title = data ? `保存${idx + 1} を読み込む` : `現在のリズムを保存${idx + 1}に保存`;
                     loadBtn.addEventListener('click', () => {
-                        if (data) {
-                            applyDrumPatternData(data);
-                            flashDrumPresetStatus(`保存${idx + 1} を読込`);
-                        } else {
+                        if (data) { applyDrumPatternData(data); flashDrumPresetStatus(`保存${idx + 1} を読込`); }
+                        else {
                             const stepDur = (60 / bpm) / 2;
-                            const steps = recordedEvents.map(ev => ({
-                                id: ev.id,
-                                step: Math.round(ev.time / stepDur) % TOTAL_STEPS
-                            }));
+                            const steps = recordedEvents.map(ev => ({ id: ev.id, step: Math.round(ev.time / stepDur) % TOTAL_STEPS }));
                             localStorage.setItem(DRUM_USER_SLOT_PREFIX + idx, JSON.stringify({ bpm, steps }));
-                            renderDrumPresets();
-                            flashDrumPresetStatus(`保存${idx + 1} に保存`);
+                            renderDrumPresets(); flashDrumPresetStatus(`保存${idx + 1} に保存`);
                         }
                     });
-
                     const saveBtn = document.createElement('button');
                     saveBtn.type = 'button';
                     saveBtn.className = 'px-2 py-2 text-[11px] border-l border-zinc-700/80 text-amber-300 hover:bg-amber-500/20 transition cursor-pointer';
                     saveBtn.textContent = '💾';
-                    saveBtn.title = `現在のリズムを保存${idx + 1}に上書き保存`;
                     saveBtn.addEventListener('click', () => {
                         const stepDur = (60 / bpm) / 2;
-                        const steps = recordedEvents.map(ev => ({
-                            id: ev.id,
-                            step: Math.round(ev.time / stepDur) % TOTAL_STEPS
-                        }));
+                        const steps = recordedEvents.map(ev => ({ id: ev.id, step: Math.round(ev.time / stepDur) % TOTAL_STEPS }));
                         localStorage.setItem(DRUM_USER_SLOT_PREFIX + idx, JSON.stringify({ bpm, steps }));
-                        renderDrumPresets();
-                        flashDrumPresetStatus(`保存${idx + 1} に上書き保存`);
+                        renderDrumPresets(); flashDrumPresetStatus(`保存${idx + 1} に上書き保存`);
                     });
-
-                    card.appendChild(loadBtn);
-                    card.appendChild(saveBtn);
-                    grid.appendChild(card);
+                    card.appendChild(loadBtn); card.appendChild(saveBtn); grid.appendChild(card);
                 }
                 return;
             }
@@ -1508,49 +1741,27 @@
             if (titleEl) titleEl.textContent = '🥁 ドラムプリセット（8種類）';
             if (hintEl) hintEl.textContent = 'クリックで読込 ／ 💾 で現在のリズムを上書き保存';
             if (modeBtn) modeBtn.textContent = '表示: プリセット ⇄ 保存8個';
-
             DEFAULT_DRUM_PRESETS.forEach((def, idx) => {
                 const isCustom = !!localStorage.getItem(DRUM_PRESET_PREFIX + idx);
                 const data = getDrumPresetData(idx);
-
                 const card = document.createElement('div');
-                card.className = 'flex items-center rounded-xl overflow-hidden border ' +
-                    (isCustom ? 'border-amber-500/70 bg-amber-950/30' : 'border-zinc-700 bg-zinc-950');
-
+                card.className = 'flex items-center rounded-xl overflow-hidden border ' + (isCustom ? 'border-amber-500/70 bg-amber-950/30' : 'border-zinc-700 bg-zinc-950');
                 const loadBtn = document.createElement('button');
                 loadBtn.type = 'button';
-                loadBtn.className = 'flex-1 px-2.5 py-2 text-left text-[11px] font-bold hover:bg-zinc-800/80 transition cursor-pointer truncate ' +
-                    (isCustom ? 'text-amber-300' : 'text-zinc-200');
+                loadBtn.className = 'flex-1 px-2.5 py-2 text-left text-[11px] font-bold hover:bg-zinc-800/80 transition cursor-pointer truncate ' + (isCustom ? 'text-amber-300' : 'text-zinc-200');
                 loadBtn.textContent = isCustom ? `${data.name || def.name} *` : def.name;
-                loadBtn.title = `${loadBtn.textContent} (BPM ${data.bpm || 120}) を読み込む`;
-                loadBtn.addEventListener('click', () => {
-                    applyDrumPatternData(data);
-                    flashDrumPresetStatus(`「${def.name}」を読込`);
-                });
-
+                loadBtn.addEventListener('click', () => { applyDrumPatternData(data); flashDrumPresetStatus(`「${def.name}」を読込`); });
                 const saveBtn = document.createElement('button');
                 saveBtn.type = 'button';
                 saveBtn.className = 'px-2 py-2 text-[11px] border-l border-zinc-700/80 text-amber-300 hover:bg-amber-500/20 transition cursor-pointer';
                 saveBtn.textContent = '💾';
-                saveBtn.title = `現在のリズムを「${def.name}」に上書き保存`;
                 saveBtn.addEventListener('click', () => {
                     const stepDur = (60 / bpm) / 2;
-                    const steps = recordedEvents.map(ev => ({
-                        id: ev.id,
-                        step: Math.round(ev.time / stepDur) % TOTAL_STEPS
-                    }));
-                    localStorage.setItem(DRUM_PRESET_PREFIX + idx, JSON.stringify({
-                        name: def.name,
-                        bpm,
-                        steps
-                    }));
-                    renderDrumPresets();
-                    flashDrumPresetStatus(`「${def.name}」に保存`);
+                    const steps = recordedEvents.map(ev => ({ id: ev.id, step: Math.round(ev.time / stepDur) % TOTAL_STEPS }));
+                    localStorage.setItem(DRUM_PRESET_PREFIX + idx, JSON.stringify({ name: def.name, bpm, steps }));
+                    renderDrumPresets(); flashDrumPresetStatus(`「${def.name}」に保存`);
                 });
-
-                card.appendChild(loadBtn);
-                card.appendChild(saveBtn);
-                grid.appendChild(card);
+                card.appendChild(loadBtn); card.appendChild(saveBtn); grid.appendChild(card);
             });
         }
 
@@ -1559,32 +1770,28 @@
             renderDrumPresets();
         });
 
-        // 全体記録スロット 1〜4（コード＋ドラム＋BPM＋調を全部記録・読込）
         const SONG_SLOT_PREFIX = 'finger_drum_song_slot_';
+        function hasSongSlot(slot) { return !!localStorage.getItem(SONG_SLOT_PREFIX + slot); }
 
-        function hasSongSlot(slot) {
-            return !!localStorage.getItem(SONG_SLOT_PREFIX + slot);
+        function buildCurrentSongPayload() {
+            const stepDur = (60 / bpm) / 2;
+            const drumSteps = recordedEvents.map(ev => ({ id: ev.id, step: Math.round(ev.time / stepDur) % TOTAL_STEPS }));
+            const keySel = document.getElementById('keySelect');
+            return {
+                app: 'BEAT_AND_CHORD_LAB', version: 1, bpm,
+                key: keySel ? keySel.value : 'C', chordTone,
+                chordBarsCount: TOTAL_CHORD_BARS, drumSteps,
+                chordBarsState: chordBarsState.slice(0, TOTAL_CHORD_BARS).map(bar => ({
+                    divisions: bar.divisions, chords: [...bar.chords],
+                    inversions: bar.inversions ? [...bar.inversions] : [0, 0, 0, 0]
+                })),
+                exportedAt: new Date().toISOString()
+            };
         }
 
         function saveSongSlot(slot) {
-            const stepDur = (60 / bpm) / 2;
-            const drumSteps = recordedEvents.map(ev => ({
-                id: ev.id,
-                step: Math.round(ev.time / stepDur) % TOTAL_STEPS
-            }));
-            const keySel = document.getElementById('keySelect');
-            const payload = {
-                bpm,
-                key: keySel ? keySel.value : 'C',
-                chordBarsCount: TOTAL_CHORD_BARS,
-                drumSteps,
-                chordBarsState: chordBarsState.slice(0, TOTAL_CHORD_BARS).map(bar => ({
-                    divisions: bar.divisions,
-                    chords: [...bar.chords],
-                    inversions: bar.inversions ? [...bar.inversions] : [0, 0, 0, 0]
-                })),
-                savedAt: Date.now()
-            };
+            const payload = buildCurrentSongPayload();
+            payload.savedAt = Date.now();
             localStorage.setItem(SONG_SLOT_PREFIX + slot, JSON.stringify(payload));
             renderSongSlots(`記録${slot}に保存!`);
         }
@@ -1593,24 +1800,15 @@
             const raw = localStorage.getItem(SONG_SLOT_PREFIX + slot);
             if (!raw) return;
             let data;
-            try {
-                data = JSON.parse(raw);
-            } catch (e) {
-                return;
-            }
+            try { data = JSON.parse(raw); } catch (e) { return; }
             pushUndoState();
             bpm = data.bpm || 120;
             const bpmEl = document.getElementById('bpmInput');
             if (bpmEl) bpmEl.value = bpm;
-
             const stepDur = (60 / bpm) / 2;
-            recordedEvents = (data.drumSteps || []).map(item => ({
-                id: item.id,
-                time: item.step * stepDur
-            }));
+            recordedEvents = (data.drumSteps || []).map(item => ({ id: item.id, time: item.step * stepDur }));
             recordedEvents.sort((a, b) => a.time - b.time);
             renderSequenceGrid();
-
             if (Array.isArray(data.chordBarsState) && data.chordBarsState.length > 0) {
                 TOTAL_CHORD_BARS = Math.max(4, Math.min(128, data.chordBarsCount || data.chordBarsState.length));
                 const countEl = document.getElementById('chordBarsCountInput');
@@ -1629,10 +1827,8 @@
                 keySel.value = data.key;
                 renderKeyChords(data.key);
             }
-            activeChordBar = 1;
-            activeChordSlot = 0;
-            buildChordBars();
-            updateActiveBarUI();
+            activeChordBar = 1; activeChordSlot = 0;
+            buildChordBars(); updateActiveBarUI();
             renderSongSlots(`記録${slot}を読込!`);
         }
 
@@ -1640,37 +1836,22 @@
             const wrap = document.getElementById('slotButtonsWrap');
             if (!wrap) return;
             wrap.innerHTML = '';
-
             for (let slot = 1; slot <= 4; slot++) {
                 const exists = hasSongSlot(slot);
                 const group = document.createElement('div');
                 group.className = 'flex items-center rounded-lg overflow-hidden border ' + (exists ? 'border-emerald-500/70 bg-emerald-950/40' : 'border-zinc-700 bg-zinc-950');
-
                 const loadBtn = document.createElement('button');
                 loadBtn.type = 'button';
                 loadBtn.className = 'px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ' + (exists ? 'text-emerald-300 hover:bg-emerald-600/30' : 'text-zinc-400 hover:bg-zinc-800');
                 loadBtn.textContent = exists ? `記録${slot} ●` : `記録${slot}`;
-                loadBtn.title = exists ? `記録${slot}（コード＋ドラム）を読み込む` : `現在の内容を記録${slot}に保存する`;
-                loadBtn.addEventListener('click', () => {
-                    if (exists) {
-                        loadSongSlot(slot);
-                    } else {
-                        saveSongSlot(slot);
-                    }
-                });
-
+                loadBtn.addEventListener('click', () => { if (exists) loadSongSlot(slot); else saveSongSlot(slot); });
                 const saveIconBtn = document.createElement('button');
                 saveIconBtn.type = 'button';
                 saveIconBtn.className = 'px-1.5 py-1 text-[10px] font-bold border-l border-zinc-700/80 text-amber-300 hover:bg-amber-500/20 transition cursor-pointer';
                 saveIconBtn.textContent = '💾';
-                saveIconBtn.title = `現在の内容を記録${slot}に上書き保存`;
                 saveIconBtn.addEventListener('click', () => saveSongSlot(slot));
-
-                group.appendChild(loadBtn);
-                group.appendChild(saveIconBtn);
-                wrap.appendChild(group);
+                group.appendChild(loadBtn); group.appendChild(saveIconBtn); wrap.appendChild(group);
             }
-
             if (flashMsg) {
                 const msg = document.createElement('span');
                 msg.className = 'text-[10px] font-bold text-amber-300 ml-1';
@@ -1678,31 +1859,6 @@
                 wrap.appendChild(msg);
                 setTimeout(() => { if (msg.parentNode) msg.remove(); }, 1200);
             }
-        }
-
-        // --- JSONファイルでの保存（エクスポート）＆読み込み（インポート） ---
-        function buildCurrentSongPayload() {
-            const stepDur = (60 / bpm) / 2;
-            const drumSteps = recordedEvents.map(ev => ({
-                id: ev.id,
-                step: Math.round(ev.time / stepDur) % TOTAL_STEPS
-            }));
-            const keySel = document.getElementById('keySelect');
-            return {
-                app: 'BEAT_AND_CHORD_LAB',
-                version: 1,
-                bpm,
-                key: keySel ? keySel.value : 'C',
-                chordTone,
-                chordBarsCount: TOTAL_CHORD_BARS,
-                drumSteps,
-                chordBarsState: chordBarsState.slice(0, TOTAL_CHORD_BARS).map(bar => ({
-                    divisions: bar.divisions,
-                    chords: [...bar.chords],
-                    inversions: bar.inversions ? [...bar.inversions] : [0, 0, 0, 0]
-                })),
-                exportedAt: new Date().toISOString()
-            };
         }
 
         document.getElementById('exportJsonBtn').addEventListener('click', () => {
@@ -2498,10 +2654,15 @@
             }
             e.target.value = nextCount;
             ensureChordBarsCapacity(nextCount);
+            ensureSoloBarsCapacity(nextCount);
             TOTAL_CHORD_BARS = nextCount;
             if (activeChordBar !== null && activeChordBar > TOTAL_CHORD_BARS) {
                 activeChordBar = TOTAL_CHORD_BARS;
                 activeChordSlot = 0;
+            }
+            if (activeSoloBar !== null && activeSoloBar > TOTAL_CHORD_BARS) {
+                activeSoloBar = TOTAL_CHORD_BARS;
+                activeSoloSlot = 0;
             }
             if (selectedCopyStartBar !== null && selectedCopyStartBar > TOTAL_CHORD_BARS) {
                 selectedCopyStartBar = null;
@@ -2512,6 +2673,8 @@
             buildChordBars();
             updateChordToolButtons();
             updateActiveBarUI();
+            buildSoloBars();
+            updateActiveSoloBarUI();
         });
 
         // 調（キー）選択
@@ -2532,7 +2695,7 @@
         });
 
         // --- 3画面切替（コード入力 → ドラム画面 → コード押さえ方ガイド） ---
-        let currentViewMode = 'chord'; // 'chord' | 'drum' | 'guide'
+        let currentViewMode = 'chord'; // 'chord' | 'drum' | 'guide' | 'solo'
         let currentGuideInst = 'guitar'; // 'guitar' | 'ukulele' | 'keyboard'
         let currentGuideChord = '';
         let currentGuideInversion = 0;
@@ -2542,23 +2705,27 @@
             const drumStage = document.getElementById('drumStage');
             const chordView = document.getElementById('chordView');
             const chordGuideView = document.getElementById('chordGuideView');
+            const soloKeyboardView = document.getElementById('soloKeyboardView');
             const drumPresetsSection = document.getElementById('drumPresetsSection');
             const btn = document.getElementById('toggleViewBtn');
 
             if (drumStage) drumStage.classList.toggle('hidden', mode !== 'drum');
             if (chordView) chordView.classList.toggle('hidden', mode !== 'chord');
             if (chordGuideView) chordGuideView.classList.toggle('hidden', mode !== 'guide');
-            // コード押さえ方ガイド表示時はドラムプリセットも非表示にする
-            if (drumPresetsSection) drumPresetsSection.classList.toggle('hidden', mode === 'guide');
+            if (soloKeyboardView) soloKeyboardView.classList.toggle('hidden', mode !== 'solo');
+            // コード押さえ方ガイド・ソロキーボード表示時はドラムプリセットも非表示にする
+            if (drumPresetsSection) drumPresetsSection.classList.toggle('hidden', mode === 'guide' || mode === 'solo');
 
-            if (btn) {
-                if (mode === 'chord') {
-                    btn.textContent = '表示: コード入力';
-                } else if (mode === 'drum') {
-                    btn.textContent = '表示: ドラム画面';
-                } else {
-                    btn.textContent = '表示: コード押さえ方';
-                }
+            document.querySelectorAll('.view-tab-btn').forEach(tab => {
+                const isActive = tab.dataset.view === mode;
+                tab.className = isActive
+                    ? 'view-tab-btn px-2.5 py-1 text-[11px] font-bold bg-amber-500 text-zinc-950 border-l first:border-l-0 border-zinc-700 transition cursor-pointer'
+                    : 'view-tab-btn px-2.5 py-1 text-[11px] font-bold text-zinc-300 hover:bg-zinc-800 border-l first:border-l-0 border-zinc-700 transition cursor-pointer';
+            });
+            if (mode === 'solo') {
+                renderSoloKeyboard();
+                buildSoloBars();
+                updateActiveSoloBarUI();
             }
             if (mode === 'guide') {
                 if (!currentGuideChord) {
@@ -2580,10 +2747,26 @@
             'Bm': [-1, 2, 4, 4, 3, 2], 'D': [-1, -1, 0, 2, 3, 2], 'E': [0, 2, 2, 1, 0, 0],
             'A': [-1, 0, 2, 2, 2, 0], 'B♭': [-1, 1, 3, 3, 3, 1], 'Bb': [-1, 1, 3, 3, 3, 1],
             'E♭': [-1, -1, 1, 3, 4, 3], 'Eb': [-1, -1, 1, 3, 4, 3],
-            'Cmaj7': [-1, 3, 2, 0, 0, 0], 'Fmaj7': [-1, -1, 3, 2, 1, 0], 'G7': [3, 2, 0, 0, 0, 1],
-            'E7': [0, 2, 0, 1, 0, 0], 'A7': [-1, 0, 2, 0, 2, 0], 'D7': [-1, -1, 0, 2, 1, 2],
-            'C7': [-1, 3, 2, 3, 1, 0], 'B7': [-1, 2, 1, 2, 0, 2], 'F#m': [2, 4, 4, 2, 2, 2],
-            'C#m': [-1, 4, 6, 6, 5, 4], 'Gm': [3, 5, 5, 3, 3, 3], 'Cm': [-1, 3, 5, 5, 4, 3]
+            'A♭': [4, 6, 6, 5, 4, 4], 'Ab': [4, 6, 6, 5, 4, 4],
+            'Cmaj7': [-1, 3, 2, 0, 0, 0], 'Fmaj7': [-1, -1, 3, 2, 1, 0], 'Gmaj7': [3, 2, 0, 0, 0, 2],
+            'Dmaj7': [-1, -1, 0, 2, 2, 2], 'Amaj7': [-1, 0, 2, 1, 2, 0],
+            'B♭maj7': [-1, 1, 3, 2, 3, 1], 'E♭maj7': [-1, -1, 1, 3, 3, 3], 'A♭maj7': [4, -1, 5, 5, 4, -1],
+            'G7': [3, 2, 0, 0, 0, 1], 'E7': [0, 2, 0, 1, 0, 0], 'A7': [-1, 0, 2, 0, 2, 0],
+            'D7': [-1, -1, 0, 2, 1, 2], 'C7': [-1, 3, 2, 3, 1, 0], 'B7': [-1, 2, 1, 2, 0, 2],
+            'F7': [1, 3, 1, 2, 1, 1], 'F#7': [2, 4, 2, 3, 2, 2], 'C#7': [-1, 4, 3, 4, 2, -1],
+            'B♭7': [-1, 1, 3, 1, 3, 1], 'Am7': [-1, 0, 2, 0, 1, 0], 'Bm7': [-1, 2, 4, 2, 3, 2],
+            'Cm7': [-1, 3, 5, 3, 4, 3], 'Dm7': [-1, -1, 0, 2, 1, 1], 'Em7': [0, 2, 0, 0, 0, 0],
+            'Fm7': [1, 3, 1, 1, 1, 1], 'F#m7': [2, 4, 2, 2, 2, 2], 'Gm7': [3, 5, 3, 3, 3, 3],
+            'F#m': [2, 4, 4, 2, 2, 2], 'C#m': [-1, 4, 6, 6, 5, 4], 'Gm': [3, 5, 5, 3, 3, 3],
+            'Cm': [-1, 3, 5, 5, 4, 3], 'Fm': [1, 3, 3, 1, 1, 1],
+            // m7(♭5) ハーフディミニッシュ系
+            'Bm7(♭5)': [-1, 2, 3, 2, 3, -1],
+            'F#m7(♭5)': [2, -1, 2, 2, 1, -1],
+            'C#m7(♭5)': [-1, 4, 5, 4, 5, -1],
+            'G#m7(♭5)': [4, -1, 4, 4, 3, -1],
+            'Em7(♭5)': [0, 1, 2, 0, 3, 0],
+            'Am7(♭5)': [-1, 0, 1, 0, 1, -1],
+            'Dm7(♭5)': [-1, -1, 0, 1, 1, 1]
         };
         const UKULELE_SHAPES = {
             'C': [0, 0, 0, 3], 'Dm': [2, 2, 1, 0], 'Em': [0, 4, 3, 2],
@@ -2591,49 +2774,84 @@
             'Bm': [4, 2, 2, 2], 'D': [2, 2, 2, 0], 'E': [1, 4, 0, 2],
             'A': [2, 1, 0, 0], 'B♭': [3, 2, 1, 1], 'Bb': [3, 2, 1, 1],
             'E♭': [0, 3, 3, 1], 'Eb': [0, 3, 3, 1],
-            'Cmaj7': [0, 0, 0, 2], 'Fmaj7': [2, 4, 1, 3], 'G7': [0, 2, 1, 2],
-            'E7': [1, 2, 0, 2], 'A7': [0, 1, 0, 0], 'D7': [2, 2, 2, 3],
-            'C7': [0, 0, 0, 1], 'B7': [2, 3, 2, 2], 'F#m': [2, 1, 2, 0],
-            'C#m': [1, 1, 0, 4], 'Gm': [0, 2, 3, 1], 'Cm': [0, 3, 3, 3]
+            'A♭': [5, 3, 4, 3], 'Ab': [5, 3, 4, 3],
+            'Cmaj7': [0, 0, 0, 2], 'Fmaj7': [2, 4, 1, 3], 'Gmaj7': [0, 2, 2, 2],
+            'Dmaj7': [2, 2, 2, 4], 'Amaj7': [1, 1, 0, 0],
+            'B♭maj7': [3, 2, 1, 0], 'E♭maj7': [0, 3, 3, 0], 'A♭maj7': [1, 3, 3, 3],
+            'G7': [0, 2, 1, 2], 'E7': [1, 2, 0, 2], 'A7': [0, 1, 0, 0],
+            'D7': [2, 2, 2, 3], 'C7': [0, 0, 0, 1], 'B7': [2, 3, 2, 2],
+            'F7': [2, 3, 1, 0], 'F#7': [3, 4, 2, 4], 'C#7': [1, 1, 1, 2],
+            'B♭7': [1, 2, 1, 1], 'Am7': [0, 0, 0, 0], 'Bm7': [2, 2, 2, 2],
+            'Cm7': [3, 3, 3, 3], 'Dm7': [2, 2, 1, 3], 'Em7': [0, 2, 0, 2],
+            'Fm7': [1, 3, 1, 3], 'F#m7': [2, 4, 2, 4], 'Gm7': [0, 2, 1, 1],
+            'F#m': [2, 1, 2, 0], 'C#m': [1, 1, 0, 4], 'Gm': [0, 2, 3, 1],
+            'Cm': [0, 3, 3, 3], 'Fm': [1, 0, 1, 3],
+            // m7(♭5) ハーフディミニッシュ系
+            'Bm7(♭5)': [2, 2, 1, 2],
+            'F#m7(♭5)': [2, 4, 2, 3],
+            'C#m7(♭5)': [0, 1, 0, 2],
+            'G#m7(♭5)': [1, 2, 2, 2],
+            'Em7(♭5)': [0, 2, 0, 1],
+            'Am7(♭5)': [2, 3, 3, 3],
+            'Dm7(♭5)': [1, 2, 1, 3]
         };
 
         function buildFretboardSvg(chordName, shapes, stringNames, numStrings) {
-            const frets = shapes[chordName] || null;
+            // 表記ゆれ（全角♯や♭など）に対応して検索
+            const normalized = chordName.replace(/♯/g, '#').replace(/b/g, '♭');
+            const frets = shapes[chordName] || shapes[normalized] || null;
             if (!frets) {
                 return `<div class="text-xs text-zinc-400">「${chordName}」の押さえ方データは準備中です（キーボード表示をご利用ください）</div>`;
             }
-            const numFrets = 5;
-            const W = numStrings === 6 ? 240 : 180;
-            const H = 190;
-            const padL = 32, padT = 36, padR = 20, padB = 24;
+
+            // 最大フレットに合わせて表示範囲を自動調整（ローフレットは1〜5、ハイフレットも表示可能）
+            const positiveFrets = frets.filter(f => f > 0);
+            const maxFretVal = positiveFrets.length ? Math.max(...positiveFrets) : 5;
+            const numFrets = Math.max(5, maxFretVal);
+
+            // 横長レイアウト（左がナット、右がハイフレット / 上が高音弦、下が低音弦）
+            const W = Math.max(360, numFrets * 62 + 76);
+            const H = numStrings === 6 ? 196 : 148;
+            const padL = 46, padT = 26, padR = 24, padB = 30;
             const gridW = W - padL - padR;
             const gridH = H - padT - padB;
-            const stepX = gridW / (numStrings - 1);
-            const stepY = gridH / numFrets;
+            const stepX = gridW / numFrets;
+            const stepY = gridH / (numStrings - 1);
 
             let svg = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" class="max-w-full">`;
-            // フレット線
+
+            // 縦線（フレット）とフレット番号
             for (let f = 0; f <= numFrets; f++) {
-                const y = padT + f * stepY;
-                const sw = f === 0 ? 4 : 1.5;
-                svg += `<line x1="${padL}" y1="${y}" x2="${padL + gridW}" y2="${y}" stroke="${f === 0 ? '#e4e4e7' : '#52525b'}" stroke-width="${sw}"/>`;
-            }
-            // 弦と開放/ミュート・押さえ位置
-            for (let s = 0; s < numStrings; s++) {
-                const x = padL + s * stepX;
-                svg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + gridH}" stroke="#a1a1aa" stroke-width="${1.5 + (numStrings - s) * 0.2}"/>`;
-                svg += `<text x="${x}" y="${H - 6}" text-anchor="middle" fill="#a1a1aa" font-size="10" font-weight="700">${stringNames[s]}</text>`;
-                const fv = frets[s];
-                if (fv === -1) {
-                    svg += `<text x="${x}" y="${padT - 12}" text-anchor="middle" fill="#f43f5e" font-size="13" font-weight="800">×</text>`;
-                } else if (fv === 0) {
-                    svg += `<circle cx="${x}" cy="${padT - 15}" r="5" fill="none" stroke="#34d399" stroke-width="2"/>`;
-                } else if (fv >= 1 && fv <= numFrets) {
-                    const cy = padT + (fv - 0.5) * stepY;
-                    svg += `<circle cx="${x}" cy="${cy}" r="9" fill="#fbbf24" stroke="#fef08a" stroke-width="1.5"/>`;
-                    svg += `<text x="${x}" y="${cy + 3.5}" text-anchor="middle" fill="#18181b" font-size="10" font-weight="800">${fv}</text>`;
+                const x = padL + f * stepX;
+                const sw = f === 0 ? 5 : 1.5;
+                svg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + gridH}" stroke="${f === 0 ? '#e4e4e7' : '#52525b'}" stroke-width="${sw}"/>`;
+                if (f > 0) {
+                    const fx = padL + (f - 0.5) * stepX;
+                    svg += `<text x="${fx}" y="${H - 8}" text-anchor="middle" fill="#71717a" font-size="11" font-weight="700">${f}</text>`;
                 }
             }
+
+            // 横線（弦）：実際のギター・ウクレレの視点に合わせて上が1弦（高音弦）、下が低音弦
+            for (let s = 0; s < numStrings; s++) {
+                const rowIdx = (numStrings - 1) - s;
+                const y = padT + rowIdx * stepY;
+                const strokeW = 1.4 + (numStrings - 1 - s) * 0.25;
+                svg += `<line x1="${padL}" y1="${y}" x2="${padL + gridW}" y2="${y}" stroke="#a1a1aa" stroke-width="${strokeW}"/>`;
+                // 左端に弦名
+                svg += `<text x="${padL - 28}" y="${y + 4}" text-anchor="middle" fill="#a1a1aa" font-size="11" font-weight="700">${stringNames[s]}</text>`;
+
+                const fv = frets[s];
+                if (fv === -1) {
+                    svg += `<text x="${padL - 12}" y="${y + 4.5}" text-anchor="middle" fill="#f43f5e" font-size="13" font-weight="800">×</text>`;
+                } else if (fv === 0) {
+                    svg += `<circle cx="${padL - 12}" cy="${y}" r="5" fill="none" stroke="#34d399" stroke-width="2"/>`;
+                } else if (fv >= 1 && fv <= numFrets) {
+                    const cx = padL + (fv - 0.5) * stepX;
+                    svg += `<circle cx="${cx}" cy="${y}" r="10" fill="#fbbf24" stroke="#fef08a" stroke-width="1.5"/>`;
+                    svg += `<text x="${cx}" y="${y + 3.5}" text-anchor="middle" fill="#18181b" font-size="10" font-weight="800">${fv}</text>`;
+                }
+            }
+
             svg += `</svg>`;
             return svg;
         }
@@ -2700,15 +2918,245 @@
             });
         });
 
-        // 表示切替ボタン（コード入力 → ドラム画面 → コード押さえ方）
-        document.getElementById('toggleViewBtn').addEventListener('click', () => {
-            if (currentViewMode === 'chord') {
-                applyViewMode('drum');
-            } else if (currentViewMode === 'drum') {
-                applyViewMode('guide');
-            } else {
-                applyViewMode('chord');
+        // --- ソロキーボード（2オクターブ C4〜B5・調に合う音ガイド付き） ---
+        let soloBarsState = Array.from({ length: TOTAL_CHORD_BARS }, () => ({
+            divisions: 1,
+            notes: ['', '', '', '']
+        }));
+        let activeSoloBar = 1;
+        let activeSoloSlot = 0;
+        let isSoloScissorsMode = false;
+        let isSoloEraserMode = false;
+        let soloOctaveShift = 0; // -1, 0, +1 (±1オクターブ)
+
+        function ensureSoloBarsCapacity(count) {
+            while (soloBarsState.length < count) {
+                soloBarsState.push({ divisions: 1, notes: ['', '', '', ''] });
             }
+        }
+
+        function playSoloNoteByName(noteName) {
+            if (!noteName) return;
+            if (Tone.context.state !== 'running') {
+                Tone.start();
+            }
+            initAudio();
+            const s = (soloSynths && soloSynths[soloTone]) ? soloSynths[soloTone] : (soloSynths && soloSynths.synth);
+            if (!s) return;
+            try {
+                s.triggerAttackRelease(noteName, '4n', safeTime('solo_' + noteName));
+            } catch (e) {
+                console.warn('Solo note playback error:', e);
+            }
+        }
+
+        function advanceSoloCursor(b, s) {
+            const state = soloBarsState[b - 1];
+            if (state && s + 1 < state.divisions) {
+                activeSoloBar = b;
+                activeSoloSlot = s + 1;
+            } else {
+                activeSoloBar = b >= TOTAL_CHORD_BARS ? 1 : b + 1;
+                activeSoloSlot = 0;
+            }
+        }
+
+        function updateActiveSoloBarUI() {
+            const label = document.getElementById('soloSelectedBarLabel');
+            const state = activeSoloBar !== null ? soloBarsState[activeSoloBar - 1] : null;
+            if (label) {
+                if (activeSoloBar === null) {
+                    label.textContent = '入力先: なし（試奏のみ）';
+                } else {
+                    const slotText = state && state.divisions > 1 ? `（${activeSoloSlot + 1}/${state.divisions}）` : '';
+                    label.textContent = `入力先: ${activeSoloBar}小節目${slotText}`;
+                }
+            }
+            document.querySelectorAll('.solo-input').forEach(inp => {
+                const b = parseInt(inp.dataset.bar, 10);
+                const s = parseInt(inp.dataset.slot, 10);
+                inp.classList.remove('border-indigo-400', 'ring-1', 'ring-indigo-400/40', 'border-zinc-700');
+                if (activeSoloBar !== null && b === activeSoloBar && s === activeSoloSlot) {
+                    inp.classList.add('border-indigo-400', 'ring-1', 'ring-indigo-400/40');
+                } else {
+                    inp.classList.add('border-zinc-700');
+                }
+            });
+        }
+
+        function updateSoloToolButtons() {
+            const sBtn = document.getElementById('soloScissorsBtn');
+            const eBtn = document.getElementById('soloEraserBtn');
+            if (sBtn) {
+                sBtn.textContent = isSoloScissorsMode ? '✂ ハサミ ON' : '✂ ハサミ OFF';
+                sBtn.className = isSoloScissorsMode
+                    ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-600 hover:bg-sky-500 text-white border border-sky-400 transition cursor-pointer'
+                    : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer';
+            }
+            if (eBtn) {
+                eBtn.textContent = isSoloEraserMode ? '🧽 消しゴム ON' : '🧽 消しゴム OFF';
+                eBtn.className = isSoloEraserMode
+                    ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-500 text-white border border-rose-400 transition cursor-pointer'
+                    : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer';
+            }
+        }
+
+        function getScaleInfoForKey(keyName) {
+            const isMinor = keyName.endsWith('m');
+            const rootName = isMinor ? keyName.slice(0, -1) : keyName;
+            const rootPc = NOTE_MAP[rootName] !== undefined ? NOTE_MAP[rootName] : 0;
+            const intervals = isMinor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+            const scaleSet = new Set(intervals.map(iv => (rootPc + iv) % 12));
+            return { rootPc, scaleSet, isMinor };
+        }
+
+        function playSoloNote(midi) {
+            if (Tone.context.state !== 'running') {
+                Tone.start();
+            }
+            initAudio();
+            const s = (soloSynths && soloSynths[soloTone]) ? soloSynths[soloTone] : (soloSynths && soloSynths.synth);
+            if (!s) return;
+            try {
+                const note = Tone.Frequency(midi, 'midi').toNote();
+                s.triggerAttackRelease(note, '4n', safeTime('solo_' + midi));
+            } catch (e) {
+                console.warn('Solo note error:', e);
+            }
+        }
+
+        function renderSoloKeyboard() {
+            const container = document.getElementById('soloKeyboardKeys');
+            const keyBadge = document.getElementById('soloKeyBadge');
+            const keySel = document.getElementById('keySelect');
+            const guideToggle = document.getElementById('soloGuideToggle');
+            if (!container) return;
+
+            const keyName = keySel ? keySel.value : 'C';
+            const showGuide = guideToggle ? guideToggle.checked : true;
+            const { rootPc, scaleSet, isMinor } = getScaleInfoForKey(keyName);
+            if (keyBadge) {
+                keyBadge.textContent = `調: ${keyName}（${isMinor ? '短調' : '長調'}）`;
+            }
+
+            const startMidi = 60 + soloOctaveShift * 12; // C3(-1), C4(0), C5(+1)
+            const totalKeys = 24; // 2オクターブ
+            const isBlack = [false, true, false, true, false, false, true, false, true, false, true, false];
+            const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+            const whiteW = 48;
+
+            container.innerHTML = '';
+            let wIdx = 0;
+
+            for (let i = 0; i < totalKeys; i++) {
+                const midi = startMidi + i;
+                const pc = midi % 12;
+                const inScale = showGuide && scaleSet.has(pc);
+                const isRoot = showGuide && pc === rootPc;
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+
+                if (!isBlack[pc]) {
+                    const left = wIdx * whiteW;
+                    let cls = 'absolute top-0 h-44 border border-zinc-400 rounded-b-lg flex flex-col justify-end items-center pb-2 text-[10px] font-bold transition active:scale-[0.98] cursor-pointer ';
+                    if (isRoot) {
+                        cls += 'bg-emerald-300 hover:bg-emerald-200 text-zinc-950 shadow-[inset_0_-6px_0_rgba(16,185,129,0.55)]';
+                    } else if (inScale) {
+                        cls += 'bg-sky-200 hover:bg-sky-100 text-zinc-950 shadow-[inset_0_-6px_0_rgba(14,165,233,0.45)]';
+                    } else {
+                        cls += 'bg-zinc-100 hover:bg-white text-zinc-500';
+                    }
+                    btn.className = cls;
+                    btn.style.left = `${left}px`;
+                    btn.style.width = `${whiteW}px`;
+                    btn.style.zIndex = '1';
+                    btn.textContent = noteNames[pc] + (Math.floor(midi / 12) - 1);
+                    wIdx++;
+                } else {
+                    const left = wIdx * whiteW - 15;
+                    let cls = 'absolute top-0 h-28 border border-zinc-950 rounded-b-md flex flex-col justify-end items-center pb-2 text-[9px] font-bold transition active:scale-[0.97] cursor-pointer ';
+                    if (isRoot) {
+                        cls += 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg';
+                    } else if (inScale) {
+                        cls += 'bg-sky-600 hover:bg-sky-500 text-white shadow-lg';
+                    } else {
+                        cls += 'bg-zinc-900 hover:bg-zinc-800 text-zinc-500 shadow-md';
+                    }
+                    btn.className = cls;
+                    btn.style.left = `${left}px`;
+                    btn.style.width = '30px';
+                    btn.style.zIndex = '2';
+                    btn.textContent = isRoot || inScale ? noteNames[pc] : '';
+                }
+
+                btn.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    playSoloNote(midi);
+                    if (isSoloRecording && (loopState === 'playing' || loopState === 'recording')) {
+                        const noteName = noteNames[pc] + (Math.floor(midi / 12) - 1);
+                        const barDur = (60 / bpm) * BEATS_PER_BAR;
+                        let elapsed = Tone.now() - loopStartTime;
+                        if (elapsed < 0) elapsed = 0;
+                        const barPos = (elapsed % barDur) / barDur;
+                        // 最高16分音符単位でクオンタイズし、現在再生中の小節に録音
+                        const step16 = Math.min(15, Math.max(0, Math.round(barPos * 16) % 16));
+                        const currentBar = currentPlayingBar;
+
+                        const dup = soloEvents.some(ev => ev.bar === currentBar && ev.step16 === step16 && ev.note === noteName);
+                        if (!dup) {
+                            pushUndoState();
+                            soloEvents.push({ bar: currentBar, step16, note: noteName });
+                            soloEvents.sort((a, b) => a.bar - b.bar || a.step16 - b.step16);
+                            buildSoloBars();
+                        }
+                    }
+                });
+                container.appendChild(btn);
+            }
+        }
+
+        document.getElementById('soloToneSelect').addEventListener('change', (e) => {
+            soloTone = e.target.value;
+        });
+
+        document.getElementById('soloGuideToggle').addEventListener('change', () => {
+            renderSoloKeyboard();
+        });
+
+        function updateSoloOctaveUI() {
+            const label = document.getElementById('soloOctaveLabel');
+            const downBtn = document.getElementById('soloOctaveDownBtn');
+            const upBtn = document.getElementById('soloOctaveUpBtn');
+            if (label) {
+                const sign = soloOctaveShift > 0 ? '+' : '';
+                label.textContent = `Oct: ${sign}${soloOctaveShift}`;
+            }
+            if (downBtn) downBtn.disabled = soloOctaveShift <= -1;
+            if (upBtn) upBtn.disabled = soloOctaveShift >= 1;
+        }
+
+        document.getElementById('soloOctaveDownBtn').addEventListener('click', () => {
+            if (soloOctaveShift > -1) {
+                soloOctaveShift--;
+                updateSoloOctaveUI();
+                renderSoloKeyboard();
+            }
+        });
+
+        document.getElementById('soloOctaveUpBtn').addEventListener('click', () => {
+            if (soloOctaveShift < 1) {
+                soloOctaveShift++;
+                updateSoloOctaveUI();
+                renderSoloKeyboard();
+            }
+        });
+
+        // 表示切替タブ（コード入力 / ドラム / 押さえ方 / ソロ）
+        document.querySelectorAll('.view-tab-btn').forEach(tab => {
+            tab.addEventListener('click', () => {
+                applyViewMode(tab.dataset.view || 'chord');
+            });
         });
 
         document.getElementById('keySelect').addEventListener('change', (e) => {
@@ -2726,6 +3174,9 @@
                 cBtn.textContent = '✨ サビ';
             }
             renderKeyChords(e.target.value);
+            if (currentViewMode === 'solo') {
+                renderSoloKeyboard();
+            }
         });
 
         document.getElementById('bMeloBtn').addEventListener('click', () => {
@@ -3120,7 +3571,10 @@
             buildChordBars();
             renderKeyChords('C');
             updateActiveBarUI();
+            buildSoloBars();
+            updateActiveSoloBarUI();
             updateUndoButtonUI();
+            updateSoloOctaveUI();
             applyViewMode('chord');
         });
     </script>
