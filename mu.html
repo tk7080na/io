@@ -202,12 +202,6 @@
     <!-- 4小節ルーパーコントロール -->
     <div class="w-full max-w-[820px] bg-zinc-900/90 border border-zinc-800 rounded-2xl p-2.5 sm:p-3 mb-4 flex flex-wrap items-center justify-between gap-2 shadow-lg">
         <div class="flex items-center gap-2">
-            <button id="stopBtn" disabled class="px-3 py-1.5 rounded-xl text-xs font-bold bg-black text-zinc-800 border border-zinc-900 cursor-default select-none">
-                停止
-            </button>
-            <button id="clearBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-800 hover:bg-rose-900/50 text-zinc-400 hover:text-rose-200 border border-zinc-700 transition cursor-pointer">
-                クリア
-            </button>
             <button id="topPlayBtn" type="button" class="px-5 py-2 rounded-xl text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-400 shadow-md transition flex items-center gap-1.5 cursor-pointer">
                 <span>▶ 再生</span>
             </button>
@@ -262,14 +256,14 @@
 
     <!-- 全体記録スロット（1〜4：コード＋ドラムパターンを全部記録） -->
     <div class="w-full max-w-[820px] bg-zinc-900/90 border border-zinc-800 rounded-2xl p-2.5 sm:p-3 mb-4 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+    <!-- 全体記録スロット（JSON保存・読込 / MIDI出力） -->
+    <div class="w-full max-w-[820px] bg-zinc-900/90 border border-zinc-800 rounded-2xl p-2.5 sm:p-3 mb-4 flex flex-wrap items-center justify-between gap-2 shadow-lg">
         <div class="flex items-center gap-1.5">
-            <span class="text-[11px] font-bold text-amber-300">💾 全体記録</span>
+            <span class="text-[11px] font-bold text-amber-300">💾 ファイル保存・出力</span>
             <span class="text-[10px] text-zinc-400 hidden sm:inline">（コード＋ドラム＋BPM）</span>
+            <span id="songSlotStatus" class="text-[10px] font-bold text-amber-300 ml-1"></span>
         </div>
-        <div id="slotButtonsWrap" class="flex flex-wrap items-center gap-2">
-            <!-- JSで記録1〜4を生成 -->
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5 border-l border-zinc-700/80 pl-2">
+        <div class="flex flex-wrap items-center gap-1.5">
             <button id="exportJsonBtn" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-sky-600/20 hover:bg-sky-600/40 text-sky-300 border border-sky-500/50 transition cursor-pointer">
                 📤 JSON保存
             </button>
@@ -533,9 +527,8 @@
         <!-- 7. 保存・読込・MIDI出力 -->
         <div class="space-y-2">
             <h3 class="text-sm font-bold text-amber-300">7. 保存・読込・MIDI出力</h3>
-            <p class="text-xs text-zinc-300">画面上部の <strong class="text-amber-300">「💾 全体記録」</strong> エリアで、曲データ（コード＋ドラム＋BPM）を管理できます。</p>
+            <p class="text-xs text-zinc-300">画面上部の <strong class="text-amber-300">「💾 ファイル保存・出力」</strong> エリアで、曲データ（コード＋ドラム＋BPM）を管理できます。</p>
             <ul class="list-disc list-inside space-y-1.5 text-xs text-zinc-300 bg-zinc-950/60 border border-zinc-800 rounded-xl p-3">
-                <li><strong class="text-zinc-100">記録1〜4</strong>：ブラウザ内に最大4曲まで丸ごと保存できます。<strong class="text-amber-300">💾</strong> で保存、ボタンクリックで読み込みます（緑色＆●付きが保存済み）。</li>
                 <li><strong class="text-sky-300">📤 JSON保存 / 📥 JSON読込</strong>：曲データを <code class="bg-zinc-800 px-1 py-0.5 rounded">.json</code> ファイルとしてパソコンにダウンロード・読み込みできます。</li>
                 <li><strong class="text-emerald-300">🎵 MIDI出力</strong>：作成したドラム・コード・ベースを <strong class="text-zinc-100">ジェネラルMIDIファイル（<code class="bg-zinc-800 px-1 py-0.5 rounded">.mid</code>）</strong> として書き出せます。DAWソフトに読み込んで本格的に仕上げることができます。</li>
             </ul>
@@ -1628,16 +1621,6 @@
             if (e) { e.preventDefault(); e.stopPropagation(); }
             stopPlayback();
         });
-        document.getElementById('stopBtn').addEventListener('click', (e) => {
-            if (e) { e.preventDefault(); e.stopPropagation(); }
-            stopPlayback();
-        });
-        document.getElementById('clearBtn').addEventListener('click', () => {
-            stopPlayback();
-            if (recordedEvents.length > 0) pushUndoState();
-            recordedEvents = [];
-            renderSequenceGrid();
-        });
         document.getElementById('undoBtn').addEventListener('click', () => {
             undo();
         });
@@ -2209,9 +2192,6 @@
             renderDrumPresets();
         });
 
-        const SONG_SLOT_PREFIX = 'finger_drum_song_slot_';
-        function hasSongSlot(slot) { return !!localStorage.getItem(SONG_SLOT_PREFIX + slot); }
-
         function buildCurrentSongPayload() {
             const stepDur = (60 / bpm) / 2;
             const drumSteps = recordedEvents.map(ev => ({ id: ev.id, step: Math.round(ev.time / stepDur) % TOTAL_STEPS }));
@@ -2231,92 +2211,13 @@
             };
         }
 
-        function saveSongSlot(slot) {
-            const payload = buildCurrentSongPayload();
-            payload.savedAt = Date.now();
-            localStorage.setItem(SONG_SLOT_PREFIX + slot, JSON.stringify(payload));
-            renderSongSlots(`記録${slot}に保存!`);
-        }
-
-        function loadSongSlot(slot) {
-            const raw = localStorage.getItem(SONG_SLOT_PREFIX + slot);
-            if (!raw) return;
-            let data;
-            try { data = JSON.parse(raw); } catch (e) { return; }
-            pushUndoState();
-            bpm = data.bpm || 120;
-            const bpmEl = document.getElementById('bpmInput');
-            if (bpmEl) bpmEl.value = bpm;
-            const stepDur = (60 / bpm) / 2;
-            recordedEvents = (data.drumSteps || []).map(item => ({ id: item.id, time: item.step * stepDur }));
-            recordedEvents.sort((a, b) => a.time - b.time);
-            renderSequenceGrid();
-            if (Array.isArray(data.chordBarsState) && data.chordBarsState.length > 0) {
-                TOTAL_CHORD_BARS = Math.max(4, Math.min(128, data.chordBarsCount || data.chordBarsState.length));
-                const countEl = document.getElementById('chordBarsCountInput');
-                if (countEl) countEl.value = TOTAL_CHORD_BARS;
-                ensureChordBarsCapacity(TOTAL_CHORD_BARS);
-                data.chordBarsState.forEach((bar, idx) => {
-                    chordBarsState[idx] = {
-                        divisions: bar.divisions || 1,
-                        chords: Array.isArray(bar.chords) ? [...bar.chords, '', '', '', ''].slice(0, 4) : ['', '', '', ''],
-                        inversions: Array.isArray(bar.inversions) ? [...bar.inversions, 0, 0, 0, 0].slice(0, 4) : [0, 0, 0, 0]
-                    };
-                });
-            }
-            const soloToneSel = document.getElementById('soloToneSelect');
-            if (data.soloTone && ['synth', 'piano', 'organ', 'harmonica', 'flute'].includes(data.soloTone)) {
-                soloTone = data.soloTone;
-                if (soloToneSel) soloToneSel.value = soloTone;
-            }
-            if (typeof data.soloOctaveShift === 'number') {
-                soloOctaveShift = Math.max(-1, Math.min(1, data.soloOctaveShift));
-                updateSoloOctaveUI();
-            }
-            if (Array.isArray(data.soloEvents)) {
-                soloEvents = data.soloEvents.map(ev => ({ bar: ev.bar, step16: ev.step16, note: ev.note }));
-            } else {
-                soloEvents = [];
-            }
-            const keySel = document.getElementById('keySelect');
-            if (keySel && data.key && KEY_DATA[data.key]) {
-                keySel.value = data.key;
-                renderKeyChords(data.key);
-            }
-            activeChordBar = 1; activeChordSlot = 0;
-            buildChordBars(); updateActiveBarUI();
-            buildSoloBars(); updateActiveSoloBarUI();
-            if (currentViewMode === 'solo') renderSoloKeyboard();
-            renderSongSlots(`記録${slot}を読込!`);
-        }
-
         function renderSongSlots(flashMsg) {
-            const wrap = document.getElementById('slotButtonsWrap');
-            if (!wrap) return;
-            wrap.innerHTML = '';
-            for (let slot = 1; slot <= 4; slot++) {
-                const exists = hasSongSlot(slot);
-                const group = document.createElement('div');
-                group.className = 'flex items-center rounded-lg overflow-hidden border ' + (exists ? 'border-emerald-500/70 bg-emerald-950/40' : 'border-zinc-700 bg-zinc-950');
-                const loadBtn = document.createElement('button');
-                loadBtn.type = 'button';
-                loadBtn.className = 'px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ' + (exists ? 'text-emerald-300 hover:bg-emerald-600/30' : 'text-zinc-400 hover:bg-zinc-800');
-                loadBtn.textContent = exists ? `記録${slot} ●` : `記録${slot}`;
-                loadBtn.addEventListener('click', () => { if (exists) loadSongSlot(slot); else saveSongSlot(slot); });
-                const saveIconBtn = document.createElement('button');
-                saveIconBtn.type = 'button';
-                saveIconBtn.className = 'px-1.5 py-1 text-[10px] font-bold border-l border-zinc-700/80 text-amber-300 hover:bg-amber-500/20 transition cursor-pointer';
-                saveIconBtn.textContent = '💾';
-                saveIconBtn.addEventListener('click', () => saveSongSlot(slot));
-                group.appendChild(loadBtn); group.appendChild(saveIconBtn); wrap.appendChild(group);
-            }
-            if (flashMsg) {
-                const msg = document.createElement('span');
-                msg.className = 'text-[10px] font-bold text-amber-300 ml-1';
-                msg.textContent = flashMsg;
-                wrap.appendChild(msg);
-                setTimeout(() => { if (msg.parentNode) msg.remove(); }, 1200);
-            }
+            const statusEl = document.getElementById('songSlotStatus');
+            if (!statusEl || !flashMsg) return;
+            statusEl.textContent = flashMsg;
+            setTimeout(() => {
+                if (statusEl.textContent === flashMsg) statusEl.textContent = '';
+            }, 1200);
         }
 
         document.getElementById('exportJsonBtn').addEventListener('click', () => {
