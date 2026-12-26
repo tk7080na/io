@@ -2518,12 +2518,15 @@
         function exportGeneralMidiFile() {
             const PPQ = 480;
             const ticksPerStep = PPQ / 2; // 8分音符
+            const ticksPer16th = PPQ / 4; // 16分音符
             const ticksPerBar = PPQ * BEATS_PER_BAR;
 
             let lastFilledBar = 0;
             for (let b = TOTAL_CHORD_BARS; b >= 1; b--) {
                 const st = chordBarsState[b - 1];
-                if (st && st.chords.slice(0, st.divisions).some(c => c && c.trim() !== '')) {
+                const hasChord = st && st.chords.slice(0, st.divisions).some(c => c && c.trim() !== '');
+                const hasSolo = soloEvents.some(ev => ev.bar === b);
+                if (hasChord || hasSolo) {
                     lastFilledBar = b;
                     break;
                 }
@@ -2565,6 +2568,20 @@
             const bassVel = Math.max(1, Math.min(127, Math.round(bassVolume * 105)));
             const bassEvents = [
                 { tick: 0, order: 0, bytes: [0xC1, 33] } // Electric Bass (finger)
+            ];
+
+            // Track 4: ソロ (Ch.3 = 0xC2 / 0x92 / 0x82)
+            const soloProgMap = {
+                synth: 81,     // Lead 2 (sawtooth)
+                piano: 0,      // Acoustic Grand Piano
+                organ: 16,     // Drawbar Organ
+                harmonica: 22, // Harmonica
+                flute: 73      // Flute
+            };
+            const soloProg = soloProgMap[soloTone] !== undefined ? soloProgMap[soloTone] : 81;
+            const soloVel = 100;
+            const soloEventsMidi = [
+                { tick: 0, order: 0, bytes: [0xC2, soloProg] }
             ];
 
             for (let b = 0; b < totalExportBars; b++) {
@@ -2625,8 +2642,19 @@
                 }
             }
 
+            // ソロ録音データの書き出し（16分音符単位）
+            soloEvents.forEach(ev => {
+                if (ev.bar < 1 || ev.bar > totalExportBars) return;
+                const midiNote = noteNameToMidi(ev.note);
+                const startTick = (ev.bar - 1) * ticksPerBar + ev.step16 * ticksPer16th;
+                const endTick = startTick + Math.round(ticksPer16th * 0.9);
+                soloEventsMidi.push({ tick: startTick, order: 2, bytes: [0x92, midiNote, soloVel] });
+                soloEventsMidi.push({ tick: endTick, order: 1, bytes: [0x82, midiNote, 0] });
+            });
+
             const tracks = [tempoEvents, drumEvents, chordEvents];
             if (isBassEnabled) tracks.push(bassEvents);
+            if (soloEvents.length > 0) tracks.push(soloEventsMidi);
 
             const numTracks = tracks.length;
             const header = [
