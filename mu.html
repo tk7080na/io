@@ -18,6 +18,12 @@
             touch-action: manipulation;
         }
 
+        /* 説明書画面ではテキスト選択を許可 */
+        #manualView {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
         /* 中央寄せのコンパクトな●ボタンステージ（4列×3段） */
         .drum-stage {
             width: 100%;
@@ -177,6 +183,9 @@
                 </button>
                 <button type="button" data-view="solo" class="view-tab-btn px-2.5 py-1 text-[11px] font-bold text-zinc-300 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">
                     ソロ
+                </button>
+                <button type="button" data-view="manual" class="view-tab-btn px-2.5 py-1 text-[11px] font-bold text-zinc-300 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">
+                    説明書
                 </button>
             </div>
             <label class="flex items-center gap-1.5 text-xs font-semibold text-zinc-300 cursor-pointer">
@@ -369,6 +378,188 @@
                 <span class="text-[10px] text-zinc-400">水色の点をつまんで左右で移動・上下で離す</span>
             </div>
             <div id="soloBarsGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5"></div>
+        </div>
+    </section>
+
+    <!-- 説明書画面（添付マニュアル表示） -->
+    <section id="manualView" class="hidden w-full max-w-[820px] bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-6 shadow-lg mb-4 space-y-5 text-sm leading-relaxed text-zinc-200">
+        <div class="border-b border-zinc-800 pb-3">
+            <h2 class="text-lg sm:text-xl font-extrabold bg-gradient-to-r from-amber-300 to-rose-400 bg-clip-text text-transparent">
+                BEAT &amp; CHORD LAB 使い方マニュアル
+            </h2>
+            <p class="text-xs text-zinc-300 mt-1">
+                <strong class="text-zinc-100">BEAT &amp; CHORD LAB</strong> は、ブラウザ上で直感的にドラムビート・コード進行・ベース・ソロメロディを作成できる作曲スタジオです。
+            </p>
+        </div>
+
+        <!-- 1. 画面の構成と切り替え -->
+        <div class="space-y-2">
+            <h3 class="text-sm font-bold text-amber-300 flex items-center gap-2">1. 画面の構成と切り替え</h3>
+            <p class="text-xs text-zinc-300">画面上部のタブをクリックして、以下の5つの画面を切り替えられます。</p>
+            <ol class="list-decimal list-inside space-y-1.5 text-xs text-zinc-300 bg-zinc-950/60 border border-zinc-800 rounded-xl p-3">
+                <li><strong class="text-zinc-100">コード入力</strong>（初期画面）：コード進行の入力、ベース・アルペジオ設定、ドラムシーケンサーの編集</li>
+                <li><strong class="text-zinc-100">ドラム画面</strong>：丸いパッドを叩いてリアルタイム演奏・録音（フィンガードラム）</li>
+                <li><strong class="text-zinc-100">コード押さえ方</strong>：ギター・ウクレレ・キーボードの押さえ方ガイドをリアルタイム表示</li>
+                <li><strong class="text-zinc-100">ソロキーボード</strong>：2オクターブの鍵盤でメロディ演奏＆リアルタイム録音（外部MIDIキーボード対応）</li>
+                <li><strong class="text-zinc-100">説明書</strong>：本マニュアルの表示</li>
+            </ol>
+        </div>
+
+        <!-- 2. 共通コントロール -->
+        <div class="space-y-2">
+            <h3 class="text-sm font-bold text-amber-300">2. 共通コントロール（画面上部）</h3>
+            <p class="text-xs text-zinc-300">どの画面でも共通して使える基本操作です。</p>
+            <ul class="list-disc list-inside space-y-1.5 text-xs text-zinc-300 bg-zinc-950/60 border border-zinc-800 rounded-xl p-3">
+                <li><strong class="text-emerald-300">▶ 再生 / ■ 停止</strong>：4小節単位（またはコード・ソロが入力された最後の小節まで）をループ再生・停止します。</li>
+                <li><strong class="text-zinc-100">クリア</strong>：ドラムパターンをすべて消去します。</li>
+                <li><strong class="text-amber-300">↩ 元に戻す</strong>（<code class="bg-zinc-800 px-1 py-0.5 rounded text-amber-200">Ctrl + Z</code>）：直前の操作を最大50回まで取り消せます。</li>
+                <li><strong class="text-zinc-100">BPM</strong>：曲のテンポ（60〜200）を数値で設定します。</li>
+                <li><strong class="text-zinc-100">クリック音 / クオンタイズ(8分)</strong>：メトロノーム音のON/OFFと、ドラム演奏時のタイミング自動補正（8分音符単位）を切り替えます。</li>
+                <li><strong class="text-zinc-100">🔊 ボリューム</strong>：ドラム・コード・ベースの音量をそれぞれ個別にスライダーで調整できます。</li>
+            </ul>
+        </div>
+
+        <!-- 3. コード入力画面の使い方 -->
+        <div class="space-y-3">
+            <h3 class="text-sm font-bold text-amber-300">3. コード入力画面の使い方</h3>
+
+            <div class="bg-zinc-950/60 border border-zinc-800 rounded-xl p-3 space-y-1.5">
+                <h4 class="text-xs font-bold text-emerald-300">調（キー）と音色を選ぶ</h4>
+                <ol class="list-decimal list-inside space-y-1 text-xs text-zinc-300">
+                    <li><strong class="text-zinc-100">「よく使う調」</strong>からキー（Cメジャー、Aマイナーなど）を選ぶと、その調に合うダイアトニックコードがボタンとして一覧表示されます。</li>
+                    <li><strong class="text-zinc-100">「音色」</strong>からコードの音を <strong class="text-zinc-100">シンセ / ピアノ / ギター</strong> の3種類から選べます。</li>
+                    <li><strong class="text-zinc-100">「🎶 アルペジオ ON/OFF」</strong>をONにすると、コードを分散和音（アルペジオ）で自動演奏します。</li>
+                </ol>
+            </div>
+
+            <div class="bg-zinc-950/60 border border-zinc-800 rounded-xl p-3 space-y-1.5">
+                <h4 class="text-xs font-bold text-emerald-300">コードを入力する・アシスト機能</h4>
+                <ul class="list-disc list-inside space-y-1 text-xs text-zinc-300">
+                    <li><strong class="text-zinc-100">クリック / ドラッグ＆ドロップ</strong>：上のコードボタンを押すと、現在選択されている小節（紫の枠）に入力され、次の小節へ自動移動します。小節へのドラッグ＆ドロップでも入力できます。</li>
+                    <li><strong class="text-zinc-100">次におすすめのコード提案</strong>：コードを押すと、次に続きやすい定番コードが <strong class="text-amber-300">「次」</strong> バッジ付きで近くに寄ってきます。</li>
+                    <li><strong class="text-cyan-300">🎵 Bメロ</strong> / <strong class="text-pink-300">✨ サビ</strong>：ボタンを押すと、Bメロやサビで使いやすい定番進行のコードが番号付き（1→2→3→4）でハイライトされます。</li>
+                    <li><strong class="text-zinc-100">転回形（ボイシング）の変更</strong>：入力済みのコードをクリックすると、音の積み方（転回形）が <span class="text-zinc-100 font-bold">白</span> → <span class="text-cyan-300 font-bold">水色</span> → <span class="text-amber-300 font-bold">黄</span> → <span class="text-pink-300 font-bold">ピンク</span> の順に切り替わります。</li>
+                </ul>
+            </div>
+
+            <div class="bg-zinc-950/60 border border-zinc-800 rounded-xl p-3 space-y-1.5">
+                <h4 class="text-xs font-bold text-emerald-300">便利な編集ツール</h4>
+                <ul class="list-disc list-inside space-y-1 text-xs text-zinc-300">
+                    <li><strong class="text-zinc-100">小節数の変更</strong>：見出し横の数値（4〜128小節）を変更できます（入力内容は保持されます）。</li>
+                    <li><strong class="text-zinc-100">📋 コピー</strong>：開始小節と終了小節をクリックして選び、もう一度ボタンを押すと最初の空欄から自動で貼り付けます。</li>
+                    <li><strong class="text-sky-300">✂ ハサミ</strong>：ONにして小節をクリックすると、<strong class="text-zinc-100">1分割 → 2分割 → 4分割 → 1分割</strong> の順に小節を分割できます。</li>
+                    <li><strong class="text-rose-300">🧽 消しゴム</strong>：ONにして小節をクリックすると、そのスロットのコードを消去します。</li>
+                    <li><strong class="text-zinc-100">全クリア</strong>：すべての小節のコードと分割を初期化します。</li>
+                </ul>
+            </div>
+
+            <div class="bg-zinc-950/60 border border-zinc-800 rounded-xl p-3 space-y-1.5">
+                <h4 class="text-xs font-bold text-violet-300">ベース伴奏</h4>
+                <ul class="list-disc list-inside space-y-1 text-xs text-zinc-300">
+                    <li><strong class="text-violet-300">🎸 BASS ON/OFF</strong> で、コードのルート音に連動するベースラインを追加できます。</li>
+                    <li>パターンは <strong class="text-zinc-100">A</strong>（4分音符ルート弾き）/ <strong class="text-zinc-100">B</strong>（オクターブ奏法）/ <strong class="text-zinc-100">C</strong>（動きのある8分フレーズ）の3種類から選べます。</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 4. ドラム入力・プリセット -->
+        <div class="space-y-3">
+            <h3 class="text-sm font-bold text-amber-300">4. ドラム入力・プリセット</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs text-zinc-300">
+                <div class="bg-zinc-950/60 border border-zinc-800 rounded-xl p-3 space-y-1">
+                    <h4 class="font-bold text-emerald-300">シーケンサーでの打ち込み</h4>
+                    <p>マス目をクリックしてドラムの音を配置します（4小節×8分音符＝32ステップ）。</p>
+                    <p><strong class="text-zinc-100">🖌 筆モード ON</strong>：なぞるだけで連続して音を置けます。</p>
+                    <p><strong class="text-zinc-100">基本1に保存 / 読込</strong>：お気に入りのリズムを1つ素早く保存・呼出できます。</p>
+                </div>
+                <div class="bg-zinc-950/60 border border-zinc-800 rounded-xl p-3 space-y-1">
+                    <h4 class="font-bold text-emerald-300">プリセット / 保存スロット</h4>
+                    <p><strong class="text-zinc-100">8種類のプリセット</strong>をクリックするだけで読み込めます。</p>
+                    <p><strong class="text-amber-300">💾</strong> ボタンで現在のリズムを上書き保存できます。</p>
+                    <p><strong class="text-zinc-100">表示切替</strong>で自分専用の保存スロット8個に切り替えられます。</p>
+                </div>
+                <div class="bg-zinc-950/60 border border-zinc-800 rounded-xl p-3 space-y-1">
+                    <h4 class="font-bold text-emerald-300">ドラム画面（リアルタイム）</h4>
+                    <p>丸いパッドをタップ、またはPCキーボードで演奏します。</p>
+                    <p>再生中に叩くと、現在のリズムに重ねてリアルタイム録音されます。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. コード押さえ方ガイド -->
+        <div class="space-y-2">
+            <h3 class="text-sm font-bold text-amber-300">5. コード押さえ方ガイド</h3>
+            <ul class="list-disc list-inside space-y-1.5 text-xs text-zinc-300 bg-zinc-950/60 border border-zinc-800 rounded-xl p-3">
+                <li><strong class="text-zinc-100">🎸 ギター / 🏝 ウクレレ / 🎹 キーボード</strong> のタブで楽器を切り替えます。</li>
+                <li>再生中のコード（または入力された先頭のコード）に合わせて、フレットや鍵盤の押さえ方がリアルタイムで表示されます。</li>
+                <li>ギター・ウクレレは <strong class="text-zinc-100">左がナット（開放）、上が1弦（高音弦）</strong> の見やすい横長レイアウトです。</li>
+            </ul>
+        </div>
+
+        <!-- 6. ソロキーボード画面 -->
+        <div class="space-y-3">
+            <h3 class="text-sm font-bold text-amber-300">6. ソロキーボード画面</h3>
+            <div class="bg-zinc-950/60 border border-zinc-800 rounded-xl p-3 space-y-2 text-xs text-zinc-300">
+                <div>
+                    <h4 class="font-bold text-emerald-300 mb-1">演奏とスケールガイド</h4>
+                    <ul class="list-disc list-inside space-y-1">
+                        <li><strong class="text-zinc-100">音色</strong>：シンセリード / ピアノ / オルガン / ハーモニカ / フルートの5種類から選べます。</li>
+                        <li><strong class="text-zinc-100">ガイド表示</strong>：現在選んでいる調に合う鍵盤に色がつきます（<span class="text-emerald-300 font-bold">緑</span>：ルート音 / <span class="text-sky-300 font-bold">青</span>：その調に合う音）。</li>
+                        <li><strong class="text-zinc-100">Oct（- / +）</strong>：鍵盤の音域を ±1オクターブ変更できます。</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-bold text-emerald-300 mb-1">リアルタイム録音と位置調整</h4>
+                    <ol class="list-decimal list-inside space-y-1">
+                        <li><strong class="text-rose-300">● 録音開始</strong> を押して、再生に合わせて鍵盤を弾くと <strong class="text-zinc-100">16分音符単位</strong> で記録されます。</li>
+                        <li>録音された音は、画面下の小節ごとの枠に <strong class="text-sky-300">水色の点</strong> として表示されます。</li>
+                        <li>水色の点をドラッグして <strong class="text-zinc-100">左右に動かすとタイミング移動</strong>、<strong class="text-zinc-100">上下に大きく動かすと確定（離す）</strong> ができます。</li>
+                        <li><strong class="text-zinc-100">全クリア</strong> でソロの録音データをすべて消去できます。</li>
+                    </ol>
+                </div>
+                <div>
+                    <h4 class="font-bold text-indigo-300 mb-1">外部MIDIキーボードの接続</h4>
+                    <p><strong class="text-zinc-100">「🎹 MIDI接続」</strong>ボタンを押すと、USBなどで接続したMIDIキーボードから直接演奏・録音できます（<span class="text-zinc-400">Google Chrome / Microsoft Edge 推奨</span>）。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 7. 保存・読込・MIDI出力 -->
+        <div class="space-y-2">
+            <h3 class="text-sm font-bold text-amber-300">7. 保存・読込・MIDI出力</h3>
+            <p class="text-xs text-zinc-300">画面上部の <strong class="text-amber-300">「💾 全体記録」</strong> エリアで、曲データ（コード＋ドラム＋BPM）を管理できます。</p>
+            <ul class="list-disc list-inside space-y-1.5 text-xs text-zinc-300 bg-zinc-950/60 border border-zinc-800 rounded-xl p-3">
+                <li><strong class="text-zinc-100">記録1〜4</strong>：ブラウザ内に最大4曲まで丸ごと保存できます。<strong class="text-amber-300">💾</strong> で保存、ボタンクリックで読み込みます（緑色＆●付きが保存済み）。</li>
+                <li><strong class="text-sky-300">📤 JSON保存 / 📥 JSON読込</strong>：曲データを <code class="bg-zinc-800 px-1 py-0.5 rounded">.json</code> ファイルとしてパソコンにダウンロード・読み込みできます。</li>
+                <li><strong class="text-emerald-300">🎵 MIDI出力</strong>：作成したドラム・コード・ベースを <strong class="text-zinc-100">ジェネラルMIDIファイル（<code class="bg-zinc-800 px-1 py-0.5 rounded">.mid</code>）</strong> として書き出せます。DAWソフトに読み込んで本格的に仕上げることができます。</li>
+            </ul>
+        </div>
+
+        <!-- 8. PCキーボード・ショートカット -->
+        <div class="space-y-2">
+            <h3 class="text-sm font-bold text-amber-300">8. PCキーボード・ショートカット</h3>
+            <div class="overflow-x-auto bg-zinc-950/60 border border-zinc-800 rounded-xl">
+                <table class="w-full text-xs text-left">
+                    <thead class="bg-zinc-900/90 text-zinc-400 border-b border-zinc-800">
+                        <tr>
+                            <th class="px-3 py-2 font-bold w-28">キー</th>
+                            <th class="px-3 py-2 font-bold">動作</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-800/80 text-zinc-300">
+                        <tr><td class="px-3 py-1.5 font-mono text-amber-300">Q</td><td class="px-3 py-1.5">CRASH（クラッシュシンバル）</td></tr>
+                        <tr><td class="px-3 py-1.5 font-mono text-amber-300">W</td><td class="px-3 py-1.5">HI TOM（ハイタム）</td></tr>
+                        <tr><td class="px-3 py-1.5 font-mono text-amber-300">E</td><td class="px-3 py-1.5">LOW TOM（ロータム）</td></tr>
+                        <tr><td class="px-3 py-1.5 font-mono text-amber-300">R</td><td class="px-3 py-1.5">RIDE（ライドシンバル）</td></tr>
+                        <tr><td class="px-3 py-1.5 font-mono text-amber-300">A</td><td class="px-3 py-1.5">HH OPEN（オープンハイハット）</td></tr>
+                        <tr><td class="px-3 py-1.5 font-mono text-amber-300">S</td><td class="px-3 py-1.5">HH CLOSE（クローズハイハット）</td></tr>
+                        <tr><td class="px-3 py-1.5 font-mono text-amber-300">D</td><td class="px-3 py-1.5">SNARE（スネア）</td></tr>
+                        <tr><td class="px-3 py-1.5 font-mono text-amber-300">L</td><td class="px-3 py-1.5">FLOOR（フロアタム）</td></tr>
+                        <tr><td class="px-3 py-1.5 font-mono text-amber-300">Space</td><td class="px-3 py-1.5">KICK（バスドラム）</td></tr>
+                        <tr><td class="px-3 py-1.5 font-mono text-amber-300">Ctrl + Z</td><td class="px-3 py-1.5">元に戻す（Undo）</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </section>
 
@@ -2694,8 +2885,8 @@
             }
         });
 
-        // --- 3画面切替（コード入力 → ドラム画面 → コード押さえ方ガイド） ---
-        let currentViewMode = 'chord'; // 'chord' | 'drum' | 'guide' | 'solo'
+        // --- 5画面切替（コード入力 / ドラム / 押さえ方 / ソロ / 説明書） ---
+        let currentViewMode = 'chord'; // 'chord' | 'drum' | 'guide' | 'solo' | 'manual'
         let currentGuideInst = 'guitar'; // 'guitar' | 'ukulele' | 'keyboard'
         let currentGuideChord = '';
         let currentGuideInversion = 0;
@@ -2706,15 +2897,16 @@
             const chordView = document.getElementById('chordView');
             const chordGuideView = document.getElementById('chordGuideView');
             const soloKeyboardView = document.getElementById('soloKeyboardView');
+            const manualView = document.getElementById('manualView');
             const drumPresetsSection = document.getElementById('drumPresetsSection');
-            const btn = document.getElementById('toggleViewBtn');
 
             if (drumStage) drumStage.classList.toggle('hidden', mode !== 'drum');
             if (chordView) chordView.classList.toggle('hidden', mode !== 'chord');
             if (chordGuideView) chordGuideView.classList.toggle('hidden', mode !== 'guide');
             if (soloKeyboardView) soloKeyboardView.classList.toggle('hidden', mode !== 'solo');
-            // コード押さえ方ガイド・ソロキーボード表示時はドラムプリセットも非表示にする
-            if (drumPresetsSection) drumPresetsSection.classList.toggle('hidden', mode === 'guide' || mode === 'solo');
+            if (manualView) manualView.classList.toggle('hidden', mode !== 'manual');
+            // コード押さえ方ガイド・ソロキーボード・説明書表示時はドラムプリセットも非表示にする
+            if (drumPresetsSection) drumPresetsSection.classList.toggle('hidden', mode === 'guide' || mode === 'solo' || mode === 'manual');
 
             document.querySelectorAll('.view-tab-btn').forEach(tab => {
                 const isActive = tab.dataset.view === mode;
@@ -3152,7 +3344,7 @@
             }
         });
 
-        // 表示切替タブ（コード入力 / ドラム / 押さえ方 / ソロ）
+        // 表示切替タブ（コード入力 / ドラム / 押さえ方 / ソロ / 説明書）
         document.querySelectorAll('.view-tab-btn').forEach(tab => {
             tab.addEventListener('click', () => {
                 applyViewMode(tab.dataset.view || 'chord');
