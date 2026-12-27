@@ -528,14 +528,26 @@
                         <option value="piano">🎼 ピアノ</option>
                         <option value="guitar">🎸 ギター</option>
                     </select>
-                    <button id="arpeggioToggleBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer">
-                        🎶 アルペジオ OFF
+                    <button id="chordOctaveUpBtn" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-zinc-900 hover:bg-zinc-800 text-zinc-400 border border-zinc-700 transition cursor-pointer" title="コード演奏を1オクターブ上げます">
+                        +1オクターブ OFF
                     </button>
+                    <div class="flex items-center rounded-lg overflow-hidden border border-zinc-700" title="アルペジオ奏法（再クリックでOFF）">
+                        <span class="px-2 py-1 text-[10px] font-bold text-zinc-400 bg-zinc-900 border-r border-zinc-700">アルペジオ</span>
+                        <button type="button" data-arp-pat="A" class="arp-pat-btn px-2 py-1 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 transition cursor-pointer">A</button>
+                        <button type="button" data-arp-pat="B" class="arp-pat-btn px-2 py-1 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">B</button>
+                        <button type="button" data-arp-pat="C" class="arp-pat-btn px-2 py-1 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">C</button>
+                    </div>
                     <div class="flex items-center rounded-lg overflow-hidden border border-zinc-700" title="ギターストローク奏法（再クリックでOFF）">
                         <span class="px-2 py-1 text-[10px] font-bold text-zinc-400 bg-zinc-900 border-r border-zinc-700">ストローク</span>
                         <button type="button" data-stroke-pat="A" class="stroke-pat-btn px-2 py-1 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 transition cursor-pointer">A</button>
                         <button type="button" data-stroke-pat="B" class="stroke-pat-btn px-2 py-1 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">B</button>
                         <button type="button" data-stroke-pat="C" class="stroke-pat-btn px-2 py-1 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">C</button>
+                    </div>
+                    <div class="flex items-center rounded-lg overflow-hidden border border-zinc-700" title="エレキギター風カッティング奏法（再クリックでOFF）">
+                        <span class="px-2 py-1 text-[10px] font-bold text-zinc-400 bg-zinc-900 border-r border-zinc-700">カッティング</span>
+                        <button type="button" data-cut-pat="A" class="cut-pat-btn px-2 py-1 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 transition cursor-pointer">A</button>
+                        <button type="button" data-cut-pat="B" class="cut-pat-btn px-2 py-1 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">B</button>
+                        <button type="button" data-cut-pat="C" class="cut-pat-btn px-2 py-1 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">C</button>
                     </div>
                 </div>
             </div>
@@ -712,10 +724,13 @@
         let chordVolume = 0.75;
         let bassVolume = 0.80;
         let chordTone = 'synth';
+        let isChordOctaveUp = false;
         let soloTone = 'synth';
         let soloSynths = null;
         let isArpeggioEnabled = false;
+        let arpeggioPattern = null; // null | 'A' | 'B' | 'C'
         let strokePattern = null; // null | 'A' | 'B' | 'C'
+        let cuttingPattern = null; // null | 'A' | 'B' | 'C'
         let isBassEnabled = false;
         let bassPattern = 'A';
         const lastNoteTime = {};
@@ -878,6 +893,9 @@
             } else if (inv === 3) {
                 for (let i = 0; i < midiNotes.length; i++) midiNotes[i] += 12;
             }
+            if (isChordOctaveUp) {
+                for (let i = 0; i < midiNotes.length; i++) midiNotes[i] += 12;
+            }
             return midiNotes.map(m => Tone.Frequency(m, 'midi').toNote());
         }
 
@@ -931,12 +949,71 @@
             }
         }
 
+        // エレキギター風カッティング奏法（16分音符単位: D=ダウン, U=アップ, X=ブラッシング, -=休符）
+        const CUTTING_PATTERNS = {
+            A: ['D', 'X', 'U', 'X', 'D', 'X', 'U', '-', 'D', 'X', 'U', 'X', 'D', '-', 'U', 'X'], // ファンク風16ビート
+            B: ['D', '-', 'D', 'X', '-', 'U', 'D', 'X', 'D', '-', 'X', 'U', 'D', 'X', 'U', '-'], // ロック・ポップス風
+            C: ['X', 'X', 'U', '-', 'X', 'X', 'U', 'X', 'X', 'X', 'U', '-', 'D', 'X', 'U', 'X']  // 裏打ちダンス系
+        };
+
+        function playCuttingStep16(chordName, inversion = 0, step16InBar = 0) {
+            if (!cuttingPattern || !CUTTING_PATTERNS[cuttingPattern]) return;
+            const sym = CUTTING_PATTERNS[cuttingPattern][step16InBar % 16];
+            if (!sym || sym === '-') return;
+            if (Tone.context.state !== 'running') Tone.start();
+            initAudio();
+
+            const now = Tone.now();
+            if (sym === 'X') {
+                // ブラッシング（ミュートしたチャッという打撃音）
+                try {
+                    if (synths && synths.hh_close) {
+                        synths.hh_close.triggerAttackRelease('32n', now, 0.22);
+                    }
+                } catch (e) {}
+                return;
+            }
+
+            const notes = getChordNotes(chordName, inversion);
+            if (!notes.length) return;
+            const targetSynth = (chordTone === 'piano' && pianoSynth)
+                ? pianoSynth
+                : ((chordTone === 'guitar' && guitarSynth) ? guitarSynth : chordSynth);
+            if (!targetSynth) return;
+            const order = sym === 'D' ? notes : [...notes].reverse();
+            const strumGap = 0.011;
+            try {
+                order.forEach((n, idx) => {
+                    targetSynth.triggerAttackRelease(n, '32n', now + idx * strumGap, sym === 'D' ? 0.9 : 0.72);
+                });
+            } catch (e) {
+                console.warn('Cutting trigger error:', e);
+            }
+        }
+
+        // アルペジオ奏法（A: 上昇→下降定番, B: 上昇ループ, C: 分散・跳躍パターン）
+        const ARPEGGIO_PATTERNS = {
+            A: {
+                triad: [0, 1, 2, 1, 0, 1, 2, 1],
+                tetrad: [0, 1, 2, 3, 2, 1, 2, 3]
+            },
+            B: {
+                triad: [0, 1, 2, 0, 1, 2, 0, 1],
+                tetrad: [0, 1, 2, 3, 0, 1, 2, 3]
+            },
+            C: {
+                triad: [0, 2, 1, 2, 0, 2, 1, 0],
+                tetrad: [0, 2, 1, 3, 0, 2, 3, 1]
+            }
+        };
+
         function playArpeggioNote(chordName, inversion = 0, stepInBar = 0) {
             const notes = getChordNotes(chordName, inversion);
             if (!notes.length) return;
             if (Tone.context.state !== 'running') Tone.start();
             initAudio();
-            const seq = notes.length >= 4 ? [0, 1, 2, 3, 2, 1, 2, 3] : [0, 1, 2, 1, 0, 1, 2, 1];
+            const patDef = ARPEGGIO_PATTERNS[arpeggioPattern || 'A'] || ARPEGGIO_PATTERNS.A;
+            const seq = notes.length >= 4 ? patDef.tetrad : patDef.triad;
             const note = notes[seq[stepInBar % seq.length] % notes.length];
             try {
                 const now = Tone.now();
@@ -1149,7 +1226,7 @@
                     const chordInv = (st && st.inversions && st.inversions[slotIdx]) ? st.inversions[slotIdx] : 0;
                     if (chordKey !== lastPlayedChordKey) {
                         lastPlayedChordKey = chordKey;
-                        if (chordName && !isArpeggioEnabled && !strokePattern) playChord(chordName, chordInv);
+                        if (chordName && !isArpeggioEnabled && !strokePattern && !cuttingPattern) playChord(chordName, chordInv);
                         highlightPlayingChord(currentChordBar, slotIdx);
                         if (chordName) {
                             currentGuideChord = chordName;
@@ -1164,17 +1241,25 @@
                         lastPlayedBassKey = bassKey;
                         if (chordName) {
                             if (strokePattern) playStrokeStep(chordName, chordInv, stepInBar);
-                            else if (isArpeggioEnabled) playArpeggioNote(chordName, chordInv, stepInBar);
+                            else if (isArpeggioEnabled && !cuttingPattern) playArpeggioNote(chordName, chordInv, stepInBar);
                             playBassStep(chordName, stepInBar);
                         }
                     }
                 }
 
-                // ソロキーボード録音データの自動再生（最高16分音符単位）
+                // ソロキーボード録音データの自動再生＆カッティング奏法（最高16分音符単位）
                 const step16InBar = Math.min(15, Math.floor(barPos * 16));
                 const soloKey = `${totalElapsedBars + barInLoop}-${step16InBar}`;
                 if (soloKey !== lastPlayedSoloKey) {
                     lastPlayedSoloKey = soloKey;
+                    if (lastFilledBar > 0 && cuttingPattern) {
+                        const st = chordBarsState[currentChordBar - 1];
+                        const div = st ? st.divisions : 1;
+                        const slotIdx = Math.min(div - 1, Math.floor(barPos * div));
+                        const chordName = st && st.chords[slotIdx] ? st.chords[slotIdx].trim() : '';
+                        const chordInv = (st && st.inversions && st.inversions[slotIdx]) ? st.inversions[slotIdx] : 0;
+                        if (chordName) playCuttingStep16(chordName, chordInv, step16InBar);
+                    }
                     const matches = soloEvents.filter(ev => ev.bar === currentChordBar && ev.step16 === step16InBar);
                     matches.forEach(ev => {
                         playSoloNoteByName(ev.note);
@@ -2001,7 +2086,7 @@
             const keySel = document.getElementById('keySelect');
             return {
                 app: 'BEAT_AND_CHORD_LAB', version: 2, bpm,
-                key: keySel ? keySel.value : 'C', chordTone, strokePattern, isArpeggioEnabled,
+                key: keySel ? keySel.value : 'C', chordTone, isChordOctaveUp, strokePattern, cuttingPattern, isArpeggioEnabled, arpeggioPattern,
                 chordBarsCount: TOTAL_CHORD_BARS, drumSteps,
                 chordBarsState: chordBarsState.slice(0, TOTAL_CHORD_BARS).map(bar => ({
                     divisions: bar.divisions, chords: [...bar.chords],
@@ -2063,10 +2148,27 @@
                         chordTone = data.chordTone;
                         document.getElementById('chordToneSelect').value = chordTone;
                     }
+                    isChordOctaveUp = !!data.isChordOctaveUp;
+                    updateChordOctaveButtonUI();
                     if (typeof data.strokePattern === 'string' && ['A', 'B', 'C'].includes(data.strokePattern)) {
                         strokePattern = data.strokePattern;
                     } else { strokePattern = null; }
                     updateStrokeButtonsUI();
+                    if (typeof data.cuttingPattern === 'string' && ['A', 'B', 'C'].includes(data.cuttingPattern)) {
+                        cuttingPattern = data.cuttingPattern;
+                    } else { cuttingPattern = null; }
+                    updateCuttingButtonsUI();
+                    if (typeof data.arpeggioPattern === 'string' && ['A', 'B', 'C'].includes(data.arpeggioPattern)) {
+                        arpeggioPattern = data.arpeggioPattern;
+                        isArpeggioEnabled = true;
+                    } else if (data.isArpeggioEnabled) {
+                        arpeggioPattern = 'A';
+                        isArpeggioEnabled = true;
+                    } else {
+                        arpeggioPattern = null;
+                        isArpeggioEnabled = false;
+                    }
+                    updateArpeggioButtonsUI();
                     if (data.soloTone && ['synth', 'piano', 'organ', 'harmonica', 'flute'].includes(data.soloTone)) {
                         soloTone = data.soloTone;
                         document.getElementById('soloToneSelect').value = soloTone;
@@ -2116,6 +2218,7 @@
             if (inv === 1) midiNotes.push(midiNotes.shift() + 12);
             else if (inv === 2) { midiNotes.push(midiNotes.shift() + 12); midiNotes.push(midiNotes.shift() + 12); }
             else if (inv === 3) { for (let i = 0; i < midiNotes.length; i++) midiNotes[i] += 12; }
+            if (isChordOctaveUp) { for (let i = 0; i < midiNotes.length; i++) midiNotes[i] += 12; }
             return midiNotes;
         }
         function writeVarLen(value) {
@@ -2194,8 +2297,21 @@
                                 chordEvents.push({ tick: t0 + Math.round(ticksPerStep * 0.8), order: 1, bytes: [0x80, n, 0] });
                             });
                         }
+                    } else if (cuttingPattern && CUTTING_PATTERNS[cuttingPattern] && notes.length > 0) {
+                        const steps16InSlot = Math.max(1, Math.round(slotTicks / ticksPer16));
+                        for (let stp = 0; stp < steps16InSlot; stp++) {
+                            const sym = CUTTING_PATTERNS[cuttingPattern][stp % 16];
+                            if (sym === '-' || sym === 'X') continue;
+                            const ord = sym === 'D' ? notes : [...notes].reverse();
+                            ord.forEach((n, i) => {
+                                const t0 = startTick + stp * ticksPer16 + i * 10;
+                                chordEvents.push({ tick: t0, order: 2, bytes: [0x90, n, Math.round(chordVel * (sym === 'D' ? 0.95 : 0.78))] });
+                                chordEvents.push({ tick: t0 + Math.round(ticksPer16 * 0.45), order: 1, bytes: [0x80, n, 0] });
+                            });
+                        }
                     } else if (isArpeggioEnabled && notes.length > 0) {
-                        const seq = notes.length >= 4 ? [0, 1, 2, 3, 2, 1, 2, 3] : [0, 1, 2, 1, 0, 1, 2, 1];
+                        const patDef = ARPEGGIO_PATTERNS[arpeggioPattern || 'A'] || ARPEGGIO_PATTERNS.A;
+                        const seq = notes.length >= 4 ? patDef.tetrad : patDef.triad;
                         const stepsInSlot = Math.max(1, Math.round(slotTicks / ticksPerStep));
                         for (let stp = 0; stp < stepsInSlot; stp++) {
                             const n = notes[seq[stp % seq.length] % notes.length];
@@ -2467,27 +2583,83 @@
                     : 'stroke-pat-btn px-2 py-1 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 border-l first:border-l-0 border-zinc-700 transition cursor-pointer';
             });
         }
+
+        function updateCuttingButtonsUI() {
+            document.querySelectorAll('.cut-pat-btn').forEach(b => {
+                const isActive = b.dataset.cutPat === cuttingPattern;
+                b.className = isActive
+                    ? 'cut-pat-btn px-2 py-1 text-[10px] font-bold bg-rose-500 text-white border-l first:border-l-0 border-zinc-700 transition cursor-pointer'
+                    : 'cut-pat-btn px-2 py-1 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 border-l first:border-l-0 border-zinc-700 transition cursor-pointer';
+            });
+        }
+
+        function updateArpeggioButtonsUI() {
+            document.querySelectorAll('.arp-pat-btn').forEach(b => {
+                const isActive = b.dataset.arpPat === arpeggioPattern;
+                b.className = isActive
+                    ? 'arp-pat-btn px-2 py-1 text-[10px] font-bold bg-teal-500 text-zinc-950 border-l first:border-l-0 border-zinc-700 transition cursor-pointer'
+                    : 'arp-pat-btn px-2 py-1 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 border-l first:border-l-0 border-zinc-700 transition cursor-pointer';
+            });
+        }
+
+        document.querySelectorAll('.arp-pat-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const pat = btn.dataset.arpPat;
+                arpeggioPattern = (arpeggioPattern === pat) ? null : pat;
+                isArpeggioEnabled = !!arpeggioPattern;
+                if (isArpeggioEnabled) {
+                    strokePattern = null;
+                    cuttingPattern = null;
+                    updateStrokeButtonsUI();
+                    updateCuttingButtonsUI();
+                }
+                updateArpeggioButtonsUI();
+            });
+        });
+
         document.querySelectorAll('.stroke-pat-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const pat = btn.dataset.strokePat;
                 strokePattern = (strokePattern === pat) ? null : pat;
-                if (strokePattern && isArpeggioEnabled) {
+                if (strokePattern) {
                     isArpeggioEnabled = false;
-                    const ab = document.getElementById('arpeggioToggleBtn');
-                    ab.textContent = '🎶 アルペジオ OFF';
-                    ab.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-300 border border-zinc-700 transition cursor-pointer';
+                    arpeggioPattern = null;
+                    cuttingPattern = null;
+                    updateArpeggioButtonsUI();
+                    updateCuttingButtonsUI();
                 }
                 updateStrokeButtonsUI();
             });
         });
 
+        document.querySelectorAll('.cut-pat-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const pat = btn.dataset.cutPat;
+                cuttingPattern = (cuttingPattern === pat) ? null : pat;
+                if (cuttingPattern) {
+                    isArpeggioEnabled = false;
+                    arpeggioPattern = null;
+                    strokePattern = null;
+                    updateArpeggioButtonsUI();
+                    updateStrokeButtonsUI();
+                }
+                updateCuttingButtonsUI();
+            });
+        });
+
         document.getElementById('chordToneSelect').addEventListener('change', (e) => { chordTone = e.target.value; });
-        document.getElementById('arpeggioToggleBtn').addEventListener('click', () => {
-            isArpeggioEnabled = !isArpeggioEnabled;
-            if (isArpeggioEnabled) { strokePattern = null; updateStrokeButtonsUI(); }
-            const btn = document.getElementById('arpeggioToggleBtn');
-            btn.textContent = isArpeggioEnabled ? '🎶 アルペジオ ON' : '🎶 アルペジオ OFF';
-            btn.className = isArpeggioEnabled ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-teal-600 text-white border border-teal-300 transition cursor-pointer' : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 text-zinc-300 border border-zinc-700 transition cursor-pointer';
+
+        function updateChordOctaveButtonUI() {
+            const btn = document.getElementById('chordOctaveUpBtn');
+            if (!btn) return;
+            btn.textContent = isChordOctaveUp ? '+1オクターブ ON' : '+1オクターブ OFF';
+            btn.className = isChordOctaveUp
+                ? 'px-2 py-1 rounded-lg text-[10px] font-bold bg-indigo-500 text-white border border-indigo-300 transition cursor-pointer'
+                : 'px-2 py-1 rounded-lg text-[10px] font-bold bg-zinc-900 hover:bg-zinc-800 text-zinc-400 border border-zinc-700 transition cursor-pointer';
+        }
+        document.getElementById('chordOctaveUpBtn').addEventListener('click', () => {
+            isChordOctaveUp = !isChordOctaveUp;
+            updateChordOctaveButtonUI();
         });
 
         // --- 画面切替 ---
