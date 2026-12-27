@@ -373,8 +373,13 @@
 
         <!-- 小節ごとの録音インジケーター（16分割） -->
         <div>
-            <div class="flex items-center justify-between mb-1.5">
-                <span id="soloSelectedBarLabel" class="text-[11px] font-bold text-indigo-300">録音状況（各小節16分音符）</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2">
+                    <span id="soloSelectedBarLabel" class="text-[11px] font-bold text-indigo-300">録音状況（各小節16分音符）</span>
+                    <button id="soloZoomBtn" type="button" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer">
+                        🔍 ズーム OFF
+                    </button>
+                </div>
                 <span id="soloSelectedNoteBadge" class="text-[10px] font-bold text-amber-300">選択中の音: なし（鍵盤をクリックして選択）</span>
             </div>
             <div id="soloBarsGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5"></div>
@@ -635,6 +640,11 @@
                 <button id="arpeggioToggleBtn" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer">
                     🎶 アルペジオ OFF
                 </button>
+                <div class="flex items-center rounded-lg overflow-hidden border border-zinc-700" title="ギター風ストローク演奏">
+                    <button type="button" data-stroke="A" class="stroke-pat-btn px-2 py-1 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 transition cursor-pointer">🎸 ストロークA</button>
+                    <button type="button" data-stroke="B" class="stroke-pat-btn px-2 py-1 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">B</button>
+                    <button type="button" data-stroke="C" class="stroke-pat-btn px-2 py-1 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">C</button>
+                </div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
                 <div id="diatonicChordList" class="flex flex-wrap items-center gap-1.5 flex-1"></div>
@@ -834,6 +844,7 @@
         let soloTone = 'synth';  // 'synth' | 'piano' | 'organ' | 'harmonica' | 'flute'
         let soloSynths = null;
         let isArpeggioEnabled = false;
+        let strokePattern = ''; // '' | 'A' | 'B' | 'C'
         let isBassEnabled = false;
         let bassPattern = 'A'; // 'A' | 'B' | 'C'
         const lastNoteTime = {};
@@ -1056,6 +1067,44 @@
             }
         }
 
+        // ギター風ストロークパターン（8分音符×8ステップ: 'D'=ダウン, 'U'=アップ, ''=休符）
+        const STROKE_PATTERNS = {
+            A: ['D', '', 'D', '', 'D', '', 'D', ''],   // シンプルなダウン4ビート
+            B: ['D', '', 'D', 'U', '', 'U', 'D', 'U'], // 王道8ビートストローク
+            C: ['D', 'U', '', 'U', 'D', '', 'D', 'U']  // 軽快なカッティング/ポップス風
+        };
+
+        function playStrokeStep(chordName, inversion = 0, stepInBar = 0) {
+            const pat = STROKE_PATTERNS[strokePattern];
+            if (!pat) return;
+            const dir = pat[stepInBar % pat.length];
+            if (!dir) return;
+
+            const notes = getChordNotes(chordName, inversion);
+            if (!notes.length) return;
+            if (Tone.context.state !== 'running') Tone.start();
+            initAudio();
+
+            // ダウンは低音→高音、アップは高音→低音（少し軽め）にずらして鳴らす
+            const ordered = dir === 'D' ? [...notes] : [...notes].reverse();
+            const dur = dir === 'D' ? '4n' : '8n';
+            const vel = dir === 'D' ? 0.9 : 0.65;
+            const strumDelay = dir === 'D' ? 0.018 : 0.014;
+            const synth = (chordTone === 'guitar' && guitarSynth)
+                ? guitarSynth
+                : (chordTone === 'piano' && pianoSynth ? pianoSynth : chordSynth);
+            if (!synth) return;
+
+            try {
+                const now = Tone.now();
+                ordered.forEach((n, idx) => {
+                    synth.triggerAttackRelease(n, dur, now + idx * strumDelay, vel);
+                });
+            } catch (e) {
+                console.warn('Stroke trigger error:', e);
+            }
+        }
+
         function getBassRootMidi(chordName) {
             if (!chordName) return null;
             const match = chordName.trim().match(/^([A-G][#♭b]?)/);
@@ -1144,6 +1193,7 @@
         let isSoloCopyMode = false;
         let selectedSoloCopyStartBar = null;
         let selectedSoloCopyEndBar = null;
+        let isSoloZoomed = false;
         let isClickEnabled = true;
         let isQuantizeEnabled = true;
         function updateSoloNoteBadge() {
@@ -1197,6 +1247,11 @@
             if (!grid) return;
             grid.innerHTML = '';
 
+            // ズームON時は4倍サイズで見やすく表示（1行2小節＆4小節以降はスクロール表示）
+            grid.className = isSoloZoomed
+                ? 'grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[260px] overflow-y-auto pr-1.5 pb-1'
+                : 'grid grid-cols-4 sm:grid-cols-8 gap-1.5';
+
             for (let b = 1; b <= TOTAL_CHORD_BARS; b++) {
                 const barEvents = soloEvents.filter(ev => ev.bar === b);
                 const inCopyRange = isSoloCopyMode && selectedSoloCopyStartBar !== null &&
@@ -1204,7 +1259,7 @@
                     b <= (selectedSoloCopyEndBar !== null ? selectedSoloCopyEndBar : selectedSoloCopyStartBar);
                 const card = document.createElement('div');
                 card.dataset.bar = b;
-                card.className = `solo-bar-card rounded-lg border px-1.5 py-1.5 flex flex-col gap-1 transition ${
+                card.className = `solo-bar-card rounded-lg border ${isSoloZoomed ? 'px-3 py-2.5 gap-2' : 'px-1.5 py-1.5 gap-1'} flex flex-col transition ${
                     inCopyRange
                         ? 'bg-emerald-500/20 border-emerald-400 ring-2 ring-emerald-400/50'
                         : (barEvents.length > 0 ? 'bg-sky-950/40 border-sky-500/60' : 'bg-zinc-950 border-zinc-800')
@@ -1227,13 +1282,13 @@
                 });
 
                 const header = document.createElement('div');
-                header.className = 'flex items-center justify-between text-[9px] font-bold';
+                header.className = `flex items-center justify-between ${isSoloZoomed ? 'text-xs' : 'text-[9px]'} font-bold`;
                 header.innerHTML = `<span class="text-zinc-400">${b}</span><span class="${barEvents.length > 0 ? 'text-sky-300' : 'text-zinc-600'}">${barEvents.length > 0 ? barEvents.length + '音' : '-'}</span>`;
                 card.appendChild(header);
 
                 // 16分音符ステップのミニインジケーター（16分割・クリックで1音入力／消しゴム／ドラッグ移動）
                 const strip = document.createElement('div');
-                strip.className = 'grid grid-cols-16 gap-[1px] h-3 w-full';
+                strip.className = `grid ${isSoloZoomed ? 'gap-[3px] h-12' : 'gap-[1px] h-3'} w-full`;
                 strip.style.gridTemplateColumns = 'repeat(16, minmax(0, 1fr))';
                 for (let st = 0; st < 16; st++) {
                     const stepMatches = barEvents.filter(ev => ev.step16 === st);
@@ -1241,7 +1296,7 @@
                     const dot = document.createElement('div');
                     dot.dataset.bar = b;
                     dot.dataset.step16 = st;
-                    dot.className = `solo-step-dot rounded-[1px] transition-colors ${
+                    dot.className = `solo-step-dot ${isSoloZoomed ? 'rounded-sm' : 'rounded-[1px]'} transition-colors ${
                         hit
                             ? 'hover:ring-1 hover:ring-amber-300 cursor-grab active:cursor-grabbing'
                             : 'bg-zinc-800/80 hover:bg-zinc-600 cursor-pointer'
@@ -1413,7 +1468,7 @@
                     const chordInv = (st && st.inversions && st.inversions[slotIdx]) ? st.inversions[slotIdx] : 0;
                     if (chordKey !== lastPlayedChordKey) {
                         lastPlayedChordKey = chordKey;
-                        if (chordName && !isArpeggioEnabled) playChord(chordName, chordInv);
+                        if (chordName && !isArpeggioEnabled && !strokePattern) playChord(chordName, chordInv);
                         highlightPlayingChord(currentChordBar, slotIdx);
                         if (chordName) {
                             currentGuideChord = chordName;
@@ -1427,7 +1482,11 @@
                     if (bassKey !== lastPlayedBassKey) {
                         lastPlayedBassKey = bassKey;
                         if (chordName) {
-                            if (isArpeggioEnabled) playArpeggioNote(chordName, chordInv, stepInBar);
+                            if (isArpeggioEnabled) {
+                                playArpeggioNote(chordName, chordInv, stepInBar);
+                            } else if (strokePattern) {
+                                playStrokeStep(chordName, chordInv, stepInBar);
+                            }
                             playBassStep(chordName, stepInBar);
                         }
                     }
@@ -1883,6 +1942,18 @@
             buildSoloBars();
         });
 
+        document.getElementById('soloZoomBtn').addEventListener('click', () => {
+            isSoloZoomed = !isSoloZoomed;
+            const zBtn = document.getElementById('soloZoomBtn');
+            if (zBtn) {
+                zBtn.textContent = isSoloZoomed ? '🔍 ズーム ON (4x)' : '🔍 ズーム OFF';
+                zBtn.className = isSoloZoomed
+                    ? 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500 text-zinc-950 border border-amber-300 transition cursor-pointer'
+                    : 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer';
+            }
+            buildSoloBars();
+        });
+
         // --- Web MIDI API（外部MIDIキーボード接続） ---
         const MIDI_NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
         let midiAccessObj = null;
@@ -2199,6 +2270,7 @@
             return {
                 app: 'BEAT_AND_CHORD_LAB', version: 1, bpm,
                 key: keySel ? keySel.value : 'C', chordTone,
+                isArpeggioEnabled, strokePattern,
                 chordBarsCount: TOTAL_CHORD_BARS, drumSteps,
                 chordBarsState: chordBarsState.slice(0, TOTAL_CHORD_BARS).map(bar => ({
                     divisions: bar.divisions, chords: [...bar.chords],
@@ -2286,10 +2358,16 @@
                         chordTone = data.chordTone;
                         if (toneSel) toneSel.value = chordTone;
                     }
-
-                    const soloToneSel = document.getElementById('soloToneSelect');
+                    if (typeof data.isArpeggioEnabled === 'boolean') {
+                        isArpeggioEnabled = data.isArpeggioEnabled;
+                    }
+                    if (typeof data.strokePattern === 'string' && ['', 'A', 'B', 'C'].includes(data.strokePattern)) {
+                        strokePattern = data.strokePattern;
+                    }
+                    updateChordPlayModeUI();
                     if (data.soloTone && ['synth', 'piano', 'organ', 'harmonica', 'flute'].includes(data.soloTone)) {
                         soloTone = data.soloTone;
+                        const soloToneSel = document.getElementById('soloToneSelect');
                         if (soloToneSel) soloToneSel.value = soloTone;
                     }
                     if (typeof data.soloOctaveShift === 'number') {
@@ -2508,6 +2586,22 @@
                             const t0 = startTick + stp * ticksPerStep;
                             chordEvents.push({ tick: t0, order: 2, bytes: [0x90, n, chordVel] });
                             chordEvents.push({ tick: t0 + Math.round(ticksPerStep * 0.85), order: 1, bytes: [0x80, n, 0] });
+                        }
+                    } else if (strokePattern && STROKE_PATTERNS[strokePattern] && notes.length > 0) {
+                        const pat = STROKE_PATTERNS[strokePattern];
+                        const stepsInSlot = Math.max(1, Math.round(slotTicks / ticksPerStep));
+                        for (let stp = 0; stp < stepsInSlot; stp++) {
+                            const dir = pat[stp % pat.length];
+                            if (!dir) continue;
+                            const ordered = dir === 'D' ? [...notes] : [...notes].reverse();
+                            const t0 = startTick + stp * ticksPerStep;
+                            const dur = dir === 'D' ? Math.round(ticksPerStep * 1.4) : Math.round(ticksPerStep * 0.85);
+                            const vel = Math.max(1, Math.min(127, Math.round(chordVel * (dir === 'D' ? 1.0 : 0.72))));
+                            ordered.forEach((n, idx) => {
+                                const nt = t0 + idx * 14;
+                                chordEvents.push({ tick: nt, order: 2, bytes: [0x90, n, vel] });
+                                chordEvents.push({ tick: nt + dur, order: 1, bytes: [0x80, n, 0] });
+                            });
                         }
                     } else {
                         notes.forEach(n => {
@@ -3069,34 +3163,42 @@
                 activeSoloBar = TOTAL_CHORD_BARS;
                 activeSoloSlot = 0;
             }
-            if (selectedCopyStartBar !== null && selectedCopyStartBar > TOTAL_CHORD_BARS) {
-                selectedCopyStartBar = null;
-                selectedCopyEndBar = null;
-            } else if (selectedCopyEndBar !== null && selectedCopyEndBar > TOTAL_CHORD_BARS) {
-                selectedCopyEndBar = TOTAL_CHORD_BARS;
-            }
             buildChordBars();
-            updateChordToolButtons();
             updateActiveBarUI();
             buildSoloBars();
             updateActiveSoloBarUI();
         });
 
-        // 調（キー）選択
-        document.getElementById('chordToneSelect').addEventListener('change', (e) => {
-            chordTone = e.target.value;
-        });
-
-        // 🎶 アルペジオ再生 ON/OFF
-        document.getElementById('arpeggioToggleBtn').addEventListener('click', () => {
-            isArpeggioEnabled = !isArpeggioEnabled;
-            const btn = document.getElementById('arpeggioToggleBtn');
-            if (btn) {
-                btn.textContent = isArpeggioEnabled ? '🎶 アルペジオ ON' : '🎶 アルペジオ OFF';
-                btn.className = isArpeggioEnabled
+        // 🎶 アルペジオ再生 ON/OFF と 🎸 ストローク A/B/C 切替
+        function updateChordPlayModeUI() {
+            const arpBtn = document.getElementById('arpeggioToggleBtn');
+            if (arpBtn) {
+                arpBtn.textContent = isArpeggioEnabled ? '🎶 アルペジオ ON' : '🎶 アルペジオ OFF';
+                arpBtn.className = isArpeggioEnabled
                     ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-teal-600 hover:bg-teal-500 text-white border border-teal-300 shadow-[0_0_12px_rgba(45,212,191,0.55)] transition cursor-pointer'
                     : 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer';
             }
+            document.querySelectorAll('.stroke-pat-btn').forEach(btn => {
+                const isActive = strokePattern === btn.dataset.stroke;
+                btn.className = isActive
+                    ? 'stroke-pat-btn px-2 py-1 text-[10px] font-bold bg-amber-500 text-zinc-950 border-l first:border-l-0 border-zinc-700 transition cursor-pointer'
+                    : 'stroke-pat-btn px-2 py-1 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 border-l first:border-l-0 border-zinc-700 transition cursor-pointer';
+            });
+        }
+
+        document.getElementById('arpeggioToggleBtn').addEventListener('click', () => {
+            isArpeggioEnabled = !isArpeggioEnabled;
+            if (isArpeggioEnabled) strokePattern = '';
+            updateChordPlayModeUI();
+        });
+
+        document.querySelectorAll('.stroke-pat-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const pat = btn.dataset.stroke || '';
+                strokePattern = (strokePattern === pat) ? '' : pat;
+                if (strokePattern) isArpeggioEnabled = false;
+                updateChordPlayModeUI();
+            });
         });
 
         // --- 5画面切替（コード入力 / ドラム / 押さえ方 / ソロ / 説明書） ---
