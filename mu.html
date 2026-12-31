@@ -284,6 +284,16 @@
         <!-- JSで各●ボタンを配置 -->
     </main>
 
+    <!-- ドラム画面専用 4小節バー（再生位置・録音確認） -->
+    <div id="drumBarPanel" class="hidden w-full max-w-[820px] mt-4 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-3 sm:p-4 shadow-lg">
+        <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold text-amber-300">🥁 ドラム シーケンサー（BAR 1〜4）</span>
+            <span id="drumBarCurrentLabel" class="text-[10px] font-bold text-zinc-400">待機中</span>
+        </div>
+        <div id="drumBarGrid" class="hidden"></div>
+        <div id="drumSeqHost" class="overflow-x-auto pb-1"></div>
+    </div>
+
     <!-- コード押さえ方ガイド画面（ギター・ウクレレ・キーボード） -->
     <section id="chordGuideView" class="hidden w-full max-w-[820px] bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-lg mb-4">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -564,8 +574,13 @@
 
         <!-- コード入力グリッド -->
         <div class="mb-4">
-            <div class="flex items-center justify-between mb-1.5">
-                <span id="selectedBarLabel" class="text-[11px] font-bold text-indigo-300">入力先: 1小節目</span>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2">
+                    <span id="selectedBarLabel" class="text-[11px] font-bold text-indigo-300">入力先: 1小節目</span>
+                    <button id="chordNoTargetBtn" type="button" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer" title="入力先を選択解除して試聴のみにします">
+                        未入力
+                    </button>
+                </div>
                 <span class="text-[10px] text-zinc-400">入力済みコードをクリックで転回形（白→水色→黄→ピンク）</span>
             </div>
             <div id="chordBarsGrid" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5"></div>
@@ -590,7 +605,7 @@
                 </button>
             </div>
         </div>
-        <div class="overflow-x-auto pb-1">
+        <div id="chordSeqHost" class="overflow-x-auto pb-1">
             <div id="sequenceGrid" class="min-w-[640px] flex flex-col gap-1"></div>
         </div>
     </section>
@@ -602,6 +617,9 @@
                 <h2 id="drumPresetsTitle" class="text-xs font-bold text-amber-300">🥁 ドラムプリセット（8種類）</h2>
                 <button id="drumPresetModeBtn" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-zinc-800 hover:bg-zinc-700 text-emerald-300 border border-emerald-500/50 transition cursor-pointer">
                     表示: プリセット ⇄ 保存8個
+                </button>
+                <button id="demoCreateBtn" type="button" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-zinc-950 border border-amber-300 shadow-sm transition cursor-pointer" title="現在の調でイントロ・Aパート・Bパート・サビのDEMOをランダム作成します">
+                    🎲 DEMO作成
                 </button>
                 <span id="drumPresetsHint" class="text-[10px] text-zinc-400">クリックで読込 ／ 💾 で現在のリズムを上書き保存</span>
             </div>
@@ -1119,6 +1137,7 @@
         let selectedSoloCopyStartBar = null;
         let selectedSoloCopyEndBar = null;
         let isSoloZoomed = false;
+        let isDemoSectionsActive = false;
         let isClickEnabled = true;
         let isQuantizeEnabled = true;
 
@@ -1553,6 +1572,7 @@
 
             for (let b = 1; b <= TOTAL_CHORD_BARS; b++) {
                 const barEvents = soloEvents.filter(ev => ev.bar === b);
+                const sec = isDemoSectionsActive ? getDemoSection(b) : null;
                 const card = document.createElement('div');
                 card.dataset.bar = b;
                 const isSelectedCopy = isSoloCopyMode && selectedSoloCopyStartBar !== null &&
@@ -1560,6 +1580,8 @@
                     b <= (selectedSoloCopyEndBar !== null ? selectedSoloCopyEndBar : selectedSoloCopyStartBar);
 
                 card.className = `solo-bar-card rounded-lg border ${isSoloZoomed ? 'px-2.5 py-2.5' : 'px-1.5 py-1.5'} flex flex-col gap-1 transition ${
+                    sec ? sec.barClass : ''
+                } ${
                     isSelectedCopy
                         ? 'bg-emerald-500/20 border-emerald-400 ring-2 ring-emerald-400/50 cursor-pointer'
                         : (barEvents.length > 0 ? 'bg-sky-950/40 border-sky-500/60' : 'bg-zinc-950 border-zinc-800')
@@ -1582,7 +1604,11 @@
 
                 const header = document.createElement('div');
                 header.className = `flex items-center justify-between ${isSoloZoomed ? 'text-[11px]' : 'text-[9px]'} font-bold`;
-                header.innerHTML = `<span class="text-zinc-400">${b}</span><span class="${barEvents.length > 0 ? 'text-sky-300' : 'text-zinc-600'}">${barEvents.length > 0 ? barEvents.length + '音' : '-'}</span>`;
+                const isSecStart = sec && b === sec.start;
+                const barLabelHtml = isSecStart
+                    ? `<span class="flex items-center gap-1 truncate"><span class="px-1 py-0.2 rounded border ${sec.badgeClass} text-[8px] leading-tight">${sec.name}</span><span class="text-zinc-400">${b}</span></span>`
+                    : `<span class="text-zinc-400">${b}</span>`;
+                header.innerHTML = `${barLabelHtml}<span class="${barEvents.length > 0 ? 'text-sky-300' : 'text-zinc-600'}">${barEvents.length > 0 ? barEvents.length + '音' : '-'}</span>`;
                 card.appendChild(header);
 
                 const strip = document.createElement('div');
@@ -2073,6 +2099,112 @@
             renderDrumPresets();
         });
 
+        // --- 🎲 DEMO作成（現在の調でイントロ / Aパート / Bパート / サビ / アウトロをランダム生成） ---
+        function pickRandom(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function generateRandomDemo() {
+            const keySel = document.getElementById('keySelect');
+            const keyName = keySel ? keySel.value : 'C';
+            const info = KEY_DATA[keyName] || KEY_DATA.C;
+            const c = info.chords; // [I, ii, iii, IV, V, vi, vii°, Imaj7, IVmaj7, V7, III7]
+
+            // 現在の調で使いやすい各セクションの4小節進行パターン
+            const introPatterns = [
+                [0, 3, 0, 4],       // I - IV - I - V
+                [0, 5, 3, 4],       // I - vi - IV - V
+                [3, 4, 0, 0],       // IV - V - I - I
+                [7, 8, 7, 9]        // Imaj7 - IVmaj7 - Imaj7 - V7
+            ];
+            const aPartPatterns = [
+                [0, 4, 5, 3],       // I - V - vi - IV
+                [0, 5, 1, 4],       // I - vi - ii - V
+                [0, 2, 3, 4],       // I - iii - IV - V
+                [0, 0, 3, 4]        // I - I - IV - V
+            ];
+            const bPartPatterns = [
+                [1, 2, 3, 4],       // ii - iii - IV - V
+                [3, 4, 2, 5],       // IV - V - iii - vi
+                [5, 3, 1, 4],       // vi - IV - ii - V
+                [1, 4, 2, 5]        // ii - V - iii - vi
+            ];
+            const chorusPatterns = [
+                [3, 4, 2, 5],       // 王道進行: IV - V - iii - vi
+                [0, 4, 5, 2],       // カノン系: I - V - vi - iii
+                [5, 3, 0, 4],       // 小室系: vi - IV - I - V
+                [3, 4, 0, 5]        // IV - V - I - vi
+            ];
+            const outroPatterns = [
+                [3, 4, 0, 0],       // IV - V - I - I
+                [1, 4, 0, 0],       // ii - V - I - I
+                [7, 8, 0, 0]        // Imaj7 - IVmaj7 - I - I
+            ];
+
+            const intro = pickRandom(introPatterns);
+            const aPart = pickRandom(aPartPatterns);
+            const bPart = pickRandom(bPartPatterns);
+            const chorus = pickRandom(chorusPatterns);
+            const outro = pickRandom(outroPatterns);
+
+            // 32小節構成: イントロ(4) + A(8) + B(8) + サビ(8) + アウトロ(4)
+            const fullProgression = [
+                ...intro,
+                ...aPart, ...aPart,
+                ...bPart, ...bPart,
+                ...chorus, ...chorus,
+                ...outro
+            ];
+
+            pushUndoState();
+
+            // ドラムがまだ空の場合は、ランダムにプリセットを1つセット
+            if (recordedEvents.length === 0) {
+                const randPreset = pickRandom(DEFAULT_DRUM_PRESETS);
+                applyBpmChange(randPreset.bpm || 120);
+                const stepDur = (60 / bpm) / 2;
+                recordedEvents = (randPreset.steps || []).map(item => ({ id: item.id, time: item.step * stepDur }));
+                recordedEvents.sort((a, b) => a.time - b.time);
+                renderSequenceGrid();
+            }
+
+            if (TOTAL_CHORD_BARS < 32) {
+                TOTAL_CHORD_BARS = 32;
+                const countEl = document.getElementById('chordBarsCountInput');
+                if (countEl) countEl.value = 32;
+            }
+            ensureChordBarsCapacity(TOTAL_CHORD_BARS);
+
+            for (let i = 0; i < TOTAL_CHORD_BARS; i++) {
+                if (i < fullProgression.length) {
+                    const chordName = c[fullProgression[i]] || c[0] || 'C';
+                    chordBarsState[i] = {
+                        divisions: 1,
+                        chords: [chordName, '', '', ''],
+                        inversions: [0, 0, 0, 0]
+                    };
+                } else {
+                    chordBarsState[i] = {
+                        divisions: 1,
+                        chords: ['', '', '', ''],
+                        inversions: [0, 0, 0, 0]
+                    };
+                }
+            }
+
+            activeChordBar = 1;
+            activeChordSlot = 0;
+            isDemoSectionsActive = true;
+            buildChordBars();
+            updateActiveBarUI();
+            buildSoloBars();
+
+            flashDrumPresetStatus(`DEMO作成 (${keyName}: Intro→A→B→サビ)`);
+            showFileStatus(`DEMOを作成しました（調: ${keyName}）`);
+        }
+
+        document.getElementById('demoCreateBtn').addEventListener('click', generateRandomDemo);
+
         function showFileStatus(msg) {
             const el = document.getElementById('fileStatusMsg');
             if (!el) return;
@@ -2404,14 +2536,37 @@
             6: [0, 2, 5], 7: [8, 9, 5], 8: [9, 7, 2], 9: [0, 7, 5], 10: [5, 3, 1]
         };
 
+        // --- DEMOセクションの目印定義（1〜32小節） ---
+        const DEMO_SECTIONS = [
+            { name: 'イントロ', start: 1,  end: 4,  barClass: 'border-t-2 border-t-sky-400',     badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-500/50' },
+            { name: 'Aパート',  start: 5,  end: 12, barClass: 'border-t-2 border-t-emerald-400', badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50' },
+            { name: 'Bパート',  start: 13, end: 20, barClass: 'border-t-2 border-t-cyan-400',    badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/50' },
+            { name: 'サビ',     start: 21, end: 28, barClass: 'border-t-2 border-t-pink-400',    badgeClass: 'bg-pink-500/20 text-pink-300 border-pink-500/50' },
+            { name: 'アウトロ', start: 29, end: 32, barClass: 'border-t-2 border-t-amber-400',   badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/50' }
+        ];
+
+        function getDemoSection(barNumber) {
+            return DEMO_SECTIONS.find(sec => barNumber >= sec.start && barNumber <= sec.end) || null;
+        }
+
         function buildChordBars() {
             const grid = document.getElementById('chordBarsGrid');
             if (!grid) return;
             grid.innerHTML = '';
             for (let b = 1; b <= TOTAL_CHORD_BARS; b++) {
                 const state = chordBarsState[b - 1];
+                const sec = isDemoSectionsActive ? getDemoSection(b) : null;
                 const wrap = document.createElement('div');
-                wrap.className = 'flex flex-col gap-0.5';
+                wrap.className = `flex flex-col gap-0.5 rounded-lg pt-0.5 ${sec ? sec.barClass : ''}`;
+                if (sec) {
+                    const labelRow = document.createElement('div');
+                    labelRow.className = 'flex items-center justify-between px-0.5 text-[9px] font-bold leading-none';
+                    const isStart = b === sec.start;
+                    labelRow.innerHTML = isStart
+                        ? `<span class="px-1 py-0.5 rounded border ${sec.badgeClass} truncate">${sec.name}</span><span class="text-zinc-500 ml-0.5">${b}</span>`
+                        : `<span class="text-zinc-600">${b}</span>`;
+                    wrap.appendChild(labelRow);
+                }
                 const slotsWrap = document.createElement('div');
                 slotsWrap.className = state.divisions > 1 ? 'grid grid-cols-2 gap-0.5' : 'grid grid-cols-1';
                 for (let s = 0; s < state.divisions; s++) {
@@ -2489,9 +2644,15 @@
         }
         function updateActiveBarUI() {
             const label = document.getElementById('selectedBarLabel');
+            const noTargetBtn = document.getElementById('chordNoTargetBtn');
             const state = activeChordBar !== null ? chordBarsState[activeChordBar - 1] : null;
             if (label) {
-                label.textContent = activeChordBar === null ? '入力先: なし' : `入力先: ${activeChordBar}小節目${state && state.divisions > 1 ? `（${activeChordSlot + 1}/${state.divisions}）` : ''}`;
+                label.textContent = activeChordBar === null ? '入力先: なし（試聴のみ）' : `入力先: ${activeChordBar}小節目${state && state.divisions > 1 ? `（${activeChordSlot + 1}/${state.divisions}）` : ''}`;
+            }
+            if (noTargetBtn) {
+                noTargetBtn.className = activeChordBar === null
+                    ? 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-indigo-600 text-white border border-indigo-400 transition cursor-pointer'
+                    : 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer';
             }
             document.querySelectorAll('.chord-input').forEach(inp => {
                 const b = parseInt(inp.dataset.bar, 10), s = parseInt(inp.dataset.slot, 10);
@@ -2505,6 +2666,14 @@
                 }
             });
         }
+        document.getElementById('chordNoTargetBtn').addEventListener('click', () => {
+            activeChordBar = null;
+            activeChordSlot = 0;
+            if (document.activeElement && document.activeElement.classList.contains('chord-input')) {
+                document.activeElement.blur();
+            }
+            updateActiveBarUI();
+        });
         function updateChordToolButtons() {
             const copyBtn = document.getElementById('chordCopyBtn');
             const scissorsBtn = document.getElementById('chordScissorsBtn');
@@ -2546,8 +2715,9 @@
         document.getElementById('chordEraserBtn').addEventListener('click', () => { isChordEraserMode = !isChordEraserMode; if (isChordEraserMode) { isChordCopyMode = false; isChordScissorsMode = false; } updateChordToolButtons(); updateActiveBarUI(); });
         document.getElementById('chordClearAllBtn').addEventListener('click', () => {
             pushUndoState();
+            isDemoSectionsActive = false;
             for (let i = 0; i < chordBarsState.length; i++) chordBarsState[i] = { divisions: 1, chords: ['', '', '', ''], inversions: [0, 0, 0, 0] };
-            activeChordBar = 1; activeChordSlot = 0; buildChordBars(); updateActiveBarUI();
+            activeChordBar = 1; activeChordSlot = 0; buildChordBars(); updateActiveBarUI(); buildSoloBars();
         });
 
         document.getElementById('bassToggleBtn').addEventListener('click', () => {
@@ -2669,6 +2839,18 @@
         function applyViewMode(mode) {
             currentViewMode = mode;
             document.getElementById('drumStage').classList.toggle('hidden', mode !== 'drum');
+            const drumBarPanel = document.getElementById('drumBarPanel');
+            if (drumBarPanel) drumBarPanel.classList.toggle('hidden', mode !== 'drum');
+            const seqGrid = document.getElementById('sequenceGrid');
+            const drumSeqHost = document.getElementById('drumSeqHost');
+            const chordSeqHost = document.getElementById('chordSeqHost');
+            if (seqGrid && drumSeqHost && chordSeqHost) {
+                if (mode === 'drum') {
+                    drumSeqHost.appendChild(seqGrid);
+                } else {
+                    chordSeqHost.appendChild(seqGrid);
+                }
+            }
             document.getElementById('chordView').classList.toggle('hidden', mode !== 'chord');
             document.getElementById('chordGuideView').classList.toggle('hidden', mode !== 'guide');
             document.getElementById('soloKeyboardView').classList.toggle('hidden', mode !== 'solo');
@@ -2679,6 +2861,7 @@
                     ? 'view-tab-btn px-2.5 py-1 text-[11px] font-bold bg-amber-500 text-zinc-950 border-l first:border-l-0 border-zinc-700 transition cursor-pointer'
                     : 'view-tab-btn px-2.5 py-1 text-[11px] font-bold text-zinc-300 hover:bg-zinc-800 border-l first:border-l-0 border-zinc-700 transition cursor-pointer';
             });
+            if (mode === 'drum') { renderSequenceGrid(); }
             if (mode === 'solo') { renderSoloKeyboard(); buildSoloBars(); }
             if (mode === 'guide') {
                 if (!currentGuideChord) {
@@ -2946,6 +3129,67 @@
                 cell.classList.toggle('ring-1', parseInt(cell.dataset.step, 10) === activeStep);
                 cell.classList.toggle('ring-rose-400', parseInt(cell.dataset.step, 10) === activeStep);
             });
+            document.querySelectorAll('.drum-bar-step').forEach(dot => {
+                const isNow = parseInt(dot.dataset.step, 10) === activeStep;
+                dot.classList.toggle('ring-2', isNow);
+                dot.classList.toggle('ring-rose-400', isNow);
+                dot.classList.toggle('bg-rose-400', isNow);
+            });
+            const barLabel = document.getElementById('drumBarCurrentLabel');
+            if (barLabel) {
+                if (activeStep >= 0) {
+                    const barNum = Math.floor(activeStep / STEPS_PER_BAR) + 1;
+                    const stepInBar = (activeStep % STEPS_PER_BAR) + 1;
+                    barLabel.textContent = `Bar ${barNum} / ${TOTAL_BARS}  (${stepInBar}/8)`;
+                    barLabel.className = 'text-[10px] font-bold text-emerald-400';
+                } else {
+                    barLabel.textContent = '待機中';
+                    barLabel.className = 'text-[10px] font-bold text-zinc-400';
+                }
+            }
+        }
+
+        function buildDrumBarPanel() {
+            const grid = document.getElementById('drumBarGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            for (let b = 0; b < TOTAL_BARS; b++) {
+                const card = document.createElement('div');
+                card.className = 'bg-zinc-950 border border-zinc-800 rounded-xl p-1.5 flex flex-col gap-1';
+                card.innerHTML = `<div class="text-[9px] font-bold text-amber-400/90 text-center">Bar ${b + 1}</div>`;
+                const strip = document.createElement('div');
+                strip.className = 'grid grid-cols-8 gap-[2px] h-3';
+                for (let st = 0; st < STEPS_PER_BAR; st++) {
+                    const globalStep = b * STEPS_PER_BAR + st;
+                    const dot = document.createElement('div');
+                    dot.dataset.step = globalStep;
+                    dot.className = `drum-bar-step rounded-[2px] transition-colors ${st % 2 === 0 ? 'bg-zinc-800' : 'bg-zinc-900 border border-zinc-800'}`;
+                    strip.appendChild(dot);
+                }
+                card.appendChild(strip);
+                grid.appendChild(card);
+            }
+        }
+
+        function renderDrumBarPanel() {
+            const stepDur = (60 / bpm) / 2;
+            const activeSteps = new Set(recordedEvents.map(ev => Math.round(ev.time / stepDur) % TOTAL_STEPS));
+            document.querySelectorAll('.drum-bar-step').forEach(dot => {
+                const st = parseInt(dot.dataset.step, 10);
+                const hasHit = activeSteps.has(st);
+                dot.classList.toggle('bg-amber-400/80', hasHit);
+                if (hasHit) {
+                    dot.classList.remove('bg-zinc-800', 'bg-zinc-900');
+                } else {
+                    if (st % 2 === 0) {
+                        dot.classList.add('bg-zinc-800');
+                        dot.classList.remove('bg-zinc-900');
+                    } else {
+                        dot.classList.add('bg-zinc-900');
+                        dot.classList.remove('bg-zinc-800');
+                    }
+                }
+            });
         }
 
         let isBrushMode = false, isBrushing = false;
@@ -3005,10 +3249,11 @@
                 else if (isBarStart) cell.classList.add('bg-zinc-800/80', 'border-zinc-700');
                 else cell.classList.add('bg-zinc-950', 'border-zinc-800');
             });
+            renderDrumBarPanel();
         }
 
         window.addEventListener('load', () => {
-            buildKit(); buildSequenceGrid(); renderSequenceGrid(); renderDrumPresets();
+            buildKit(); buildDrumBarPanel(); buildSequenceGrid(); renderSequenceGrid(); renderDrumPresets();
             buildChordBars(); renderKeyChords('C'); updateActiveBarUI();
             buildSoloBars(); updateUndoButtonUI(); updateSoloOctaveUI();
             updateSoloToolButtons(); updateSoloNoteBadge(); applyViewMode('chord');
