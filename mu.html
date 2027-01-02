@@ -180,6 +180,9 @@
                 <button type="button" data-view="chord" class="view-tab-btn px-2.5 py-1 text-[11px] font-bold bg-amber-500 text-zinc-950 transition cursor-pointer">
                     コード入力
                 </button>
+                <button type="button" data-view="accomp" class="view-tab-btn px-2.5 py-1 text-[11px] font-bold text-zinc-300 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">
+                    伴奏
+                </button>
                 <button type="button" data-view="drum" class="view-tab-btn px-2.5 py-1 text-[11px] font-bold text-zinc-300 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">
                     ドラム
                 </button>
@@ -237,33 +240,6 @@
         </div>
     </div>
 
-    <!-- ボリュームミキサー（ドラム・コード・ベース） -->
-    <div class="w-full max-w-[820px] bg-zinc-900/90 border border-zinc-800 rounded-2xl px-3 py-2 mb-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
-        <span class="text-[11px] font-bold text-zinc-300">🔊 ボリューム</span>
-        <div class="flex flex-wrap items-center gap-4 flex-1 justify-end min-w-[240px]">
-            <label class="flex items-center gap-2 text-[11px] font-bold text-amber-300">
-                <span>ドラム</span>
-                <input id="drumVolSlider" type="range" min="0" max="100" value="85" class="w-20 sm:w-24 accent-amber-400 cursor-pointer">
-                <span id="drumVolVal" class="w-8 text-right text-[10px] text-zinc-300">85%</span>
-            </label>
-            <label class="flex items-center gap-2 text-[11px] font-bold text-emerald-300">
-                <span>コード</span>
-                <input id="chordVolSlider" type="range" min="0" max="100" value="75" class="w-20 sm:w-24 accent-emerald-400 cursor-pointer">
-                <span id="chordVolVal" class="w-8 text-right text-[10px] text-zinc-300">75%</span>
-            </label>
-            <label class="flex items-center gap-2 text-[11px] font-bold text-violet-300">
-                <span>ベース</span>
-                <input id="bassVolSlider" type="range" min="0" max="100" value="80" class="w-20 sm:w-24 accent-violet-400 cursor-pointer">
-                <span id="bassVolVal" class="w-8 text-right text-[10px] text-zinc-300">80%</span>
-            </label>
-            <label class="flex items-center gap-2 text-[11px] font-bold text-purple-300">
-                <span>ストリングス</span>
-                <input id="stringsVolSlider" type="range" min="0" max="100" value="70" class="w-20 sm:w-24 accent-purple-400 cursor-pointer">
-                <span id="stringsVolVal" class="w-8 text-right text-[10px] text-zinc-300">70%</span>
-            </label>
-        </div>
-    </div>
-
     <!-- ファイル保存・読込 / MIDI出力バー -->
     <div class="w-full max-w-[820px] bg-zinc-900/90 border border-zinc-800 rounded-2xl p-2.5 sm:p-3 mb-4 flex flex-wrap items-center justify-between gap-2 shadow-lg">
         <div class="flex items-center gap-2">
@@ -283,6 +259,102 @@
             </button>
         </div>
     </div>
+
+    <!-- 伴奏画面（ボリューム・BASS・伴奏楽器[シンセ/ピアノ/ブラス/オルガン]・伴奏パターンA/B/C） -->
+    <section id="accompView" class="hidden w-full max-w-[820px] bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-lg mb-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+                <h2 class="text-sm font-bold text-amber-300">🎼 伴奏・ミキサー</h2>
+                <p class="text-[11px] text-zinc-400">コード入力（ギター）とは別に、シンセ・ピアノ・ブラス・オルガンやベースで伴奏を鳴らします。</p>
+            </div>
+            <button id="accompToggleBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sky-600 hover:bg-sky-500 text-white border border-sky-400 transition cursor-pointer">
+                🎼 伴奏 ON
+            </button>
+        </div>
+
+        <!-- 伴奏楽器 ＆ 伴奏の仕方(A/B/C) -->
+        <div class="bg-zinc-950/70 border border-zinc-800 rounded-xl p-3 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] font-bold text-zinc-300">伴奏楽器:</span>
+                    <div class="flex flex-wrap rounded-lg overflow-hidden border border-zinc-700 bg-zinc-900" role="group" aria-label="伴奏楽器">
+                        <button type="button" data-accomp-tone="synth" class="accomp-tone-btn px-2.5 py-1.5 text-[11px] font-bold bg-sky-600 text-white transition cursor-pointer">シンセ</button>
+                        <button type="button" data-accomp-tone="piano" class="accomp-tone-btn px-2.5 py-1.5 text-[11px] font-bold text-zinc-300 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">ピアノ</button>
+                        <button type="button" data-accomp-tone="brass" class="accomp-tone-btn px-2.5 py-1.5 text-[11px] font-bold text-zinc-300 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">ブラス</button>
+                        <button type="button" data-accomp-tone="organ" class="accomp-tone-btn px-2.5 py-1.5 text-[11px] font-bold text-zinc-300 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">オルガン</button>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] font-bold text-zinc-300">伴奏の仕方:</span>
+                    <div class="flex rounded-lg overflow-hidden border border-zinc-700 bg-zinc-900" role="group" aria-label="伴奏パターン">
+                        <button type="button" data-accomp-pat="A" class="accomp-pat-btn px-3 py-1.5 text-[11px] font-bold bg-amber-500 text-zinc-950 transition cursor-pointer" title="白玉・パッド（コードを持続して支える）">A</button>
+                        <button type="button" data-accomp-pat="B" class="accomp-pat-btn px-3 py-1.5 text-[11px] font-bold text-zinc-300 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer" title="4つ打ち刻み（拍ごとにコード弾き）">B</button>
+                        <button type="button" data-accomp-pat="C" class="accomp-pat-btn px-3 py-1.5 text-[11px] font-bold text-zinc-300 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer" title="裏打ち・シンコペーション（軽快なリズミカル伴奏）">C</button>
+                    </div>
+                </div>
+            </div>
+            <div class="text-[10px] text-zinc-400">
+                <span id="accompPatDesc">A: 白玉・パッド（コードを持続して支える）</span>
+            </div>
+        </div>
+
+        <!-- BASSコントロール（ここから移動） -->
+        <div class="bg-zinc-950/70 border border-zinc-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <button id="bassToggleBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer">
+                    🎸 BASS OFF
+                </button>
+                <div id="bassPatternGroup" class="flex items-center rounded-lg overflow-hidden border border-zinc-700">
+                    <button type="button" data-bass-pat="A" class="bass-pat-btn px-2.5 py-1.5 text-[11px] font-bold bg-violet-600 text-white transition cursor-pointer">A</button>
+                    <button type="button" data-bass-pat="B" class="bass-pat-btn px-2.5 py-1.5 text-[11px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">B</button>
+                    <button type="button" data-bass-pat="C" class="bass-pat-btn px-2.5 py-1.5 text-[11px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">C</button>
+                </div>
+            </div>
+            <span class="text-[10px] text-zinc-400">A: ルート4分 / B: オクターブ8分 / C: 5度・オクターブ動き</span>
+        </div>
+
+        <!-- ボリュームミキサー（ここから移動） -->
+        <div class="bg-zinc-950/70 border border-zinc-800 rounded-xl p-3 space-y-2.5">
+            <span class="text-[11px] font-bold text-zinc-300">🔊 ボリューム</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label class="flex items-center justify-between gap-2 text-[11px] font-bold text-amber-300">
+                    <span>ドラム</span>
+                    <div class="flex items-center gap-2">
+                        <input id="drumVolSlider" type="range" min="0" max="100" value="85" class="w-28 sm:w-32 accent-amber-400 cursor-pointer">
+                        <span id="drumVolVal" class="w-9 text-right text-[10px] text-zinc-300">85%</span>
+                    </div>
+                </label>
+                <label class="flex items-center justify-between gap-2 text-[11px] font-bold text-emerald-300">
+                    <span>ギター（コード）</span>
+                    <div class="flex items-center gap-2">
+                        <input id="chordVolSlider" type="range" min="0" max="100" value="75" class="w-28 sm:w-32 accent-emerald-400 cursor-pointer">
+                        <span id="chordVolVal" class="w-9 text-right text-[10px] text-zinc-300">75%</span>
+                    </div>
+                </label>
+                <label class="flex items-center justify-between gap-2 text-[11px] font-bold text-sky-300">
+                    <span>伴奏</span>
+                    <div class="flex items-center gap-2">
+                        <input id="accompVolSlider" type="range" min="0" max="100" value="65" class="w-28 sm:w-32 accent-sky-400 cursor-pointer">
+                        <span id="accompVolVal" class="w-9 text-right text-[10px] text-zinc-300">65%</span>
+                    </div>
+                </label>
+                <label class="flex items-center justify-between gap-2 text-[11px] font-bold text-violet-300">
+                    <span>ベース</span>
+                    <div class="flex items-center gap-2">
+                        <input id="bassVolSlider" type="range" min="0" max="100" value="80" class="w-28 sm:w-32 accent-violet-400 cursor-pointer">
+                        <span id="bassVolVal" class="w-9 text-right text-[10px] text-zinc-300">80%</span>
+                    </div>
+                </label>
+                <label class="flex items-center justify-between gap-2 text-[11px] font-bold text-purple-300">
+                    <span>ストリングス</span>
+                    <div class="flex items-center gap-2">
+                        <input id="stringsVolSlider" type="range" min="0" max="100" value="70" class="w-28 sm:w-32 accent-purple-400 cursor-pointer">
+                        <span id="stringsVolVal" class="w-9 text-right text-[10px] text-zinc-300">70%</span>
+                    </div>
+                </label>
+            </div>
+        </div>
+    </section>
 
     <!-- 中央寄せの●ボタン（4列×3段・指定レイアウト） -->
     <main id="drumStage" class="drum-stage hidden">
@@ -426,9 +498,10 @@
 
         <div class="space-y-2">
             <h3 class="text-sm font-bold text-emerald-300">1. 画面の構成と切り替え</h3>
-            <p class="text-xs text-zinc-300 leading-relaxed">画面右上のタブから、以下の5つの画面をいつでも切り替えられます。</p>
+            <p class="text-xs text-zinc-300 leading-relaxed">画面右上のタブから、以下の6つの画面をいつでも切り替えられます。</p>
             <ul class="text-xs text-zinc-300 list-disc pl-5 space-y-1">
-                <li><strong class="text-zinc-100">コード入力</strong>：コード進行の入力、音色・奏法（アルペジオ／ストローク／カッティング A・B・C）、ベース設定、ドラムシーケンサーの編集</li>
+                <li><strong class="text-zinc-100">コード入力</strong>：コード進行の入力、ギター音色（アコギ／エレキ）・奏法（アルペジオ／ストローク／カッティング A・B・C）、ストリングス、ドラムシーケンサーの編集</li>
+                <li><strong class="text-zinc-100">伴奏</strong>：コード入力とは別に鳴らす伴奏楽器（シンセ／ピアノ／ブラス／オルガン）と伴奏の仕方（A/B/C）、BASS設定、各パートのボリュームミキサー</li>
                 <li><strong class="text-zinc-100">ドラム</strong>：丸いパッドを叩いてリアルタイム演奏・録音。画面下にドラムシーケンサー（BAR 1〜4）とコード入力状況が表示されます</li>
                 <li><strong class="text-zinc-100">押さえ方</strong>：ギター・ウクレレ・キーボードの押さえ方ガイドをリアルタイム表示</li>
                 <li><strong class="text-zinc-100">ソロ</strong>：2オクターブの鍵盤でメロディ演奏＆リアルタイム録音・ステップ入力（外部MIDI対応）</li>
@@ -443,7 +516,7 @@
                 <li><strong class="text-zinc-100">■ 停止</strong>：完全に停止し、先頭（Bar 1）へ戻ります。</li>
                 <li><strong class="text-zinc-100">↩ 元に戻す（Ctrl + Z）</strong>：直前の操作を最大50回まで取り消せます。</li>
                 <li><strong class="text-zinc-100">BPM</strong>：曲のテンポ（60〜200）を変更できます。変更してもドラムのタイミングは自動で補正されます。</li>
-                <li><strong class="text-zinc-100">ボリューム</strong>：ドラム・コード・ベースの音量を個別に調整できます。</li>
+                <li><strong class="text-zinc-100">ボリューム</strong>：「伴奏」タブ内でドラム・ギター（コード）・伴奏・ベース・ストリングスの音量を個別に調整できます。</li>
             </ul>
         </div>
 
@@ -533,16 +606,6 @@
                 <button id="chordClearAllBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-rose-900/50 hover:bg-rose-800/70 text-rose-200 border border-rose-700/60 transition cursor-pointer">
                     全クリア
                 </button>
-                <div class="flex items-center gap-1 border-l border-zinc-700/80 pl-2">
-                    <button id="bassToggleBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer">
-                        🎸 BASS OFF
-                    </button>
-                    <div id="bassPatternGroup" class="flex items-center rounded-lg overflow-hidden border border-zinc-700">
-                        <button type="button" data-bass-pat="A" class="bass-pat-btn px-2 py-1.5 text-[10px] font-bold bg-violet-600 text-white transition cursor-pointer">A</button>
-                        <button type="button" data-bass-pat="B" class="bass-pat-btn px-2 py-1.5 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">B</button>
-                        <button type="button" data-bass-pat="C" class="bass-pat-btn px-2 py-1.5 text-[10px] font-bold bg-zinc-900 text-zinc-400 hover:bg-zinc-800 border-l border-zinc-700 transition cursor-pointer">C</button>
-                    </div>
-                </div>
                 <button id="stringsModeBtn" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 border border-zinc-700 transition cursor-pointer" title="ONにして小節をクリックすると、その小節からコードベタ弾きのストリングスがフェードインします">
                     🎻 ストリングス OFF
                 </button>
@@ -582,10 +645,10 @@
                     </button>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[10px] font-bold text-zinc-400">🎸 ギター:</span>
                     <select id="chordToneSelect" class="bg-zinc-900 border border-zinc-700 rounded-lg px-2 py-1 text-[11px] font-bold text-emerald-300 focus:outline-none focus:border-emerald-400">
-                        <option value="synth">シンセ</option>
-                        <option value="piano">ピアノ</option>
-                        <option value="guitar">ギター</option>
+                        <option value="acoustic">アコギ</option>
+                        <option value="electric">エレキ</option>
                     </select>
                     <button id="chordOctaveUpBtn" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-zinc-900 hover:bg-zinc-800 text-zinc-400 border border-zinc-700 transition cursor-pointer">
                         +1オクターブ OFF
@@ -784,20 +847,25 @@
         // --- オーディオエンジン（Tone.js） ---
         let synths = null;
         let clickSynth = null;
-        let chordSynth = null;
-        let pianoSynth = null;
-        let guitarSynth = null;
+        let acousticGuitarSynth = null;
+        let electricGuitarSynth = null;
+        let accompSynths = null; // { synth, piano, brass, organ }
         let bassSynth = null;
         let stringsSynth = null;
         let drumGainNode = null;
         let chordGainNode = null;
+        let accompGainNode = null;
         let bassGainNode = null;
         let stringsGainNode = null;
         let drumVolume = 0.85;
         let chordVolume = 0.75;
+        let accompVolume = 0.65;
         let bassVolume = 0.80;
         let stringsVolume = 0.70;
-        let chordTone = 'synth';
+        let chordTone = 'acoustic'; // 'acoustic' | 'electric'
+        let isAccompEnabled = true;
+        let accompTone = 'synth'; // 'synth' | 'piano' | 'brass' | 'organ'
+        let accompPattern = 'A';  // 'A' | 'B' | 'C'
         let isChordOctaveUp = false;
         let stringsOctaveShift = 0; // 0 = 通常, 1 = +1Oct, 2 = +2Oct
         let soloTone = 'synth';
@@ -825,6 +893,7 @@
             const limiter = new Tone.Limiter(-1).toDestination();
             drumGainNode = new Tone.Gain(drumVolume).connect(limiter);
             chordGainNode = new Tone.Gain(chordVolume).connect(limiter);
+            accompGainNode = new Tone.Gain(accompVolume).connect(limiter);
             bassGainNode = new Tone.Gain(bassVolume).connect(limiter);
             stringsGainNode = new Tone.Gain(stringsVolume).connect(limiter);
 
@@ -876,22 +945,38 @@
                 envelope: { attack: 0.001, decay: 0.04, sustain: 0, release: 0.01 }
             }).connect(limiter);
 
-            chordSynth = new Tone.PolySynth(Tone.Synth, {
-                oscillator: { type: 'triangle' },
-                envelope: { attack: 0.02, decay: 0.35, sustain: 0.35, release: 0.9 }
-            }).connect(new Tone.Gain(0.45).connect(chordGainNode));
+            // コード入力用：ギター専用（アコギ / エレキ）
+            const acoFilter = new Tone.Filter(2600, 'lowpass').connect(new Tone.Gain(0.55).connect(chordGainNode));
+            acousticGuitarSynth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: 'triangle2' },
+                envelope: { attack: 0.006, decay: 0.55, sustain: 0.08, release: 0.9 }
+            }).connect(acoFilter);
 
-            const pianoFilter = new Tone.Filter(1800, 'lowpass').connect(new Tone.Gain(0.55).connect(chordGainNode));
-            pianoSynth = new Tone.PolySynth(Tone.Synth, {
-                oscillator: { type: 'sine2' },
-                envelope: { attack: 0.012, decay: 0.85, sustain: 0.18, release: 1.4 }
-            }).connect(pianoFilter);
-
-            const guitarFilter = new Tone.Filter(2400, 'lowpass').connect(new Tone.Gain(0.55).connect(chordGainNode));
-            guitarSynth = new Tone.PolySynth(Tone.Synth, {
+            const elecDist = new Tone.Distortion(0.28).connect(new Tone.Filter(2200, 'lowpass').connect(new Tone.Gain(0.45).connect(chordGainNode)));
+            electricGuitarSynth = new Tone.PolySynth(Tone.Synth, {
                 oscillator: { type: 'sawtooth' },
-                envelope: { attack: 0.004, decay: 0.45, sustain: 0.08, release: 0.85 }
-            }).connect(guitarFilter);
+                envelope: { attack: 0.003, decay: 0.38, sustain: 0.22, release: 0.55 }
+            }).connect(elecDist);
+
+            // 伴奏用：シンセ / ピアノ / ブラス / オルガン（コード入力とは別に鳴る）
+            accompSynths = {
+                synth: new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.04, decay: 0.35, sustain: 0.55, release: 0.9 }
+                }).connect(new Tone.Gain(0.48).connect(accompGainNode)),
+                piano: new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'sine2' },
+                    envelope: { attack: 0.012, decay: 0.8, sustain: 0.2, release: 1.2 }
+                }).connect(new Tone.Filter(1900, 'lowpass').connect(new Tone.Gain(0.55).connect(accompGainNode))),
+                brass: new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'sawtooth' },
+                    envelope: { attack: 0.06, decay: 0.2, sustain: 0.65, release: 0.45 }
+                }).connect(new Tone.Filter(1500, 'lowpass').connect(new Tone.Gain(0.36).connect(accompGainNode))),
+                organ: new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'square' },
+                    envelope: { attack: 0.015, decay: 0.1, sustain: 0.85, release: 0.2 }
+                }).connect(new Tone.Filter(1300, 'lowpass').connect(new Tone.Gain(0.32).connect(accompGainNode)))
+            };
 
             const bassFilter = new Tone.Filter(650, 'lowpass').connect(new Tone.Gain(0.75).connect(bassGainNode));
             bassSynth = new Tone.MonoSynth({
@@ -984,22 +1069,54 @@
             return midiNotes.map(m => Tone.Frequency(m, 'midi').toNote());
         }
 
+        function getActiveGuitarSynth() {
+            return chordTone === 'electric' ? electricGuitarSynth : acousticGuitarSynth;
+        }
+
         function playChord(chordName, inversion = 0) {
+            const notes = getChordNotes(chordName, inversion);
+            if (!notes.length) return;
+            if (Tone.context.state !== 'running') Tone.start();
+            initAudio();
+            const target = getActiveGuitarSynth();
+            if (!target) return;
+            try {
+                const now = Tone.now();
+                notes.forEach((n, idx) => target.triggerAttackRelease(n, '2n', now + idx * (chordTone === 'electric' ? 0.015 : 0.028)));
+            } catch (e) {
+                console.warn('Chord trigger error:', e);
+            }
+        }
+
+        // 伴奏の仕方 A / B / C（コード入力のギターとは別に鳴る）
+        function playAccompStep(chordName, inversion = 0, stepInBar = 0, slotDurSec = 2) {
+            if (!isAccompEnabled || !accompSynths || !chordName) return;
+            const target = accompSynths[accompTone] || accompSynths.synth;
+            if (!target) return;
             const notes = getChordNotes(chordName, inversion);
             if (!notes.length) return;
             if (Tone.context.state !== 'running') Tone.start();
             initAudio();
             try {
                 const now = Tone.now();
-                if (chordTone === 'guitar' && guitarSynth) {
-                    notes.forEach((n, idx) => guitarSynth.triggerAttackRelease(n, '2n', now + idx * 0.028));
-                } else if (chordTone === 'piano' && pianoSynth) {
-                    pianoSynth.triggerAttackRelease(notes, '2n', now);
-                } else if (chordSynth) {
-                    chordSynth.triggerAttackRelease(notes, '2n', now);
+                if (accompPattern === 'A') {
+                    // A: 白玉・パッド（小節・スロット頭で持続して支える）
+                    if (stepInBar === 0) {
+                        target.triggerAttackRelease(notes, Math.max(0.4, slotDurSec), now, 0.7);
+                    }
+                } else if (accompPattern === 'B') {
+                    // B: 4つ打ち刻み（拍ごとに弾く）
+                    if (stepInBar % 2 === 0) {
+                        target.triggerAttackRelease(notes, '8n', now, 0.65);
+                    }
+                } else if (accompPattern === 'C') {
+                    // C: 裏打ち・シンコペーション（軽快なリズミカル伴奏）
+                    if (stepInBar === 1 || stepInBar === 3 || stepInBar === 5 || stepInBar === 7) {
+                        target.triggerAttackRelease(notes, '8n', now, 0.6);
+                    }
                 }
             } catch (e) {
-                console.warn('Chord trigger error:', e);
+                console.warn('Accomp trigger error:', e);
             }
         }
 
@@ -1018,9 +1135,7 @@
             if (!notes.length) return;
             if (Tone.context.state !== 'running') Tone.start();
             initAudio();
-            const targetSynth = (chordTone === 'piano' && pianoSynth)
-                ? pianoSynth
-                : ((chordTone === 'guitar' && guitarSynth) ? guitarSynth : chordSynth);
+            const targetSynth = getActiveGuitarSynth();
             if (!targetSynth) return;
             const order = dir === 'D' ? notes : [...notes].reverse();
             const now = Tone.now();
@@ -1061,9 +1176,7 @@
 
             const notes = getChordNotes(chordName, inversion);
             if (!notes.length) return;
-            const targetSynth = (chordTone === 'piano' && pianoSynth)
-                ? pianoSynth
-                : ((chordTone === 'guitar' && guitarSynth) ? guitarSynth : chordSynth);
+            const targetSynth = getActiveGuitarSynth();
             if (!targetSynth) return;
             const order = sym === 'D' ? notes : [...notes].reverse();
             const strumGap = 0.011;
@@ -1100,15 +1213,11 @@
             const patDef = ARPEGGIO_PATTERNS[arpeggioPattern || 'A'] || ARPEGGIO_PATTERNS.A;
             const seq = notes.length >= 4 ? patDef.tetrad : patDef.triad;
             const note = notes[seq[stepInBar % seq.length] % notes.length];
+            const target = getActiveGuitarSynth();
+            if (!target) return;
             try {
                 const now = Tone.now();
-                if (chordTone === 'guitar' && guitarSynth) {
-                    guitarSynth.triggerAttackRelease(note, '8n', now);
-                } else if (chordTone === 'piano' && pianoSynth) {
-                    pianoSynth.triggerAttackRelease(note, '8n', now);
-                } else if (chordSynth) {
-                    chordSynth.triggerAttackRelease(note, '8n', now);
-                }
+                target.triggerAttackRelease(note, '8n', now);
             } catch (e) {
                 console.warn('Arpeggio trigger error:', e);
             }
@@ -1345,6 +1454,9 @@
                     if (chordKey !== lastPlayedChordKey) {
                         lastPlayedChordKey = chordKey;
                         if (chordName && !isArpeggioEnabled && !strokePattern && !cuttingPattern) playChord(chordName, chordInv);
+                        if (chordName && isAccompEnabled && accompPattern === 'A') {
+                            playAccompStep(chordName, chordInv, 0, barDur / div);
+                        }
                         if (chordName && stringsBars.has(currentChordBar)) {
                             playStringsChord(chordName, chordInv, barDur / div);
                         }
@@ -1363,6 +1475,9 @@
                         if (chordName) {
                             if (strokePattern) playStrokeStep(chordName, chordInv, stepInBar);
                             else if (isArpeggioEnabled && !cuttingPattern) playArpeggioNote(chordName, chordInv, stepInBar);
+                            if (isAccompEnabled && accompPattern !== 'A') {
+                                playAccompStep(chordName, chordInv, stepInBar, barDur / div);
+                            }
                             playBassStep(chordName, stepInBar);
                         }
                     }
@@ -2107,6 +2222,12 @@
             document.getElementById('chordVolVal').textContent = `${pct}%`;
             if (chordGainNode) chordGainNode.gain.rampTo(chordVolume, 0.03);
         });
+        document.getElementById('accompVolSlider').addEventListener('input', (e) => {
+            const pct = parseInt(e.target.value, 10) || 0;
+            accompVolume = pct / 100;
+            document.getElementById('accompVolVal').textContent = `${pct}%`;
+            if (accompGainNode) accompGainNode.gain.rampTo(accompVolume, 0.03);
+        });
         document.getElementById('bassVolSlider').addEventListener('input', (e) => {
             const pct = parseInt(e.target.value, 10) || 0;
             bassVolume = pct / 100;
@@ -2118,6 +2239,52 @@
             stringsVolume = pct / 100;
             document.getElementById('stringsVolVal').textContent = `${pct}%`;
             if (stringsGainNode) stringsGainNode.gain.rampTo(stringsVolume, 0.03);
+        });
+
+        // 伴奏タブUIイベント
+        const ACCOMP_PAT_DESCRIPTIONS = {
+            A: 'A: 白玉・パッド（コードを持続して支える）',
+            B: 'B: 4つ打ち刻み（拍ごとにコード弾き）',
+            C: 'C: 裏打ち・シンコペーション（軽快なリズミカル伴奏）'
+        };
+        function updateAccompUI() {
+            const toggleBtn = document.getElementById('accompToggleBtn');
+            if (toggleBtn) {
+                toggleBtn.textContent = isAccompEnabled ? '🎼 伴奏 ON' : '🎼 伴奏 OFF';
+                toggleBtn.className = isAccompEnabled
+                    ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sky-600 hover:bg-sky-500 text-white border border-sky-400 transition cursor-pointer'
+                    : 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-zinc-800 hover:bg-zinc-700 text-zinc-400 border border-zinc-700 transition cursor-pointer';
+            }
+            document.querySelectorAll('.accomp-tone-btn').forEach(b => {
+                const active = b.dataset.accompTone === accompTone;
+                b.className = active
+                    ? 'accomp-tone-btn px-2.5 py-1.5 text-[11px] font-bold bg-sky-600 text-white border-l first:border-l-0 border-zinc-700 transition cursor-pointer'
+                    : 'accomp-tone-btn px-2.5 py-1.5 text-[11px] font-bold text-zinc-300 hover:bg-zinc-800 border-l first:border-l-0 border-zinc-700 transition cursor-pointer';
+            });
+            document.querySelectorAll('.accomp-pat-btn').forEach(b => {
+                const active = b.dataset.accompPat === accompPattern;
+                b.className = active
+                    ? 'accomp-pat-btn px-3 py-1.5 text-[11px] font-bold bg-amber-500 text-zinc-950 border-l first:border-l-0 border-zinc-700 transition cursor-pointer'
+                    : 'accomp-pat-btn px-3 py-1.5 text-[11px] font-bold text-zinc-300 hover:bg-zinc-800 border-l first:border-l-0 border-zinc-700 transition cursor-pointer';
+            });
+            const desc = document.getElementById('accompPatDesc');
+            if (desc) desc.textContent = ACCOMP_PAT_DESCRIPTIONS[accompPattern] || '';
+        }
+        document.getElementById('accompToggleBtn').addEventListener('click', () => {
+            isAccompEnabled = !isAccompEnabled;
+            updateAccompUI();
+        });
+        document.querySelectorAll('.accomp-tone-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                accompTone = btn.dataset.accompTone || 'synth';
+                updateAccompUI();
+            });
+        });
+        document.querySelectorAll('.accomp-pat-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                accompPattern = btn.dataset.accompPat || 'A';
+                updateAccompUI();
+            });
         });
 
         document.getElementById('loadPreset1Btn').addEventListener('click', () => {
@@ -2356,8 +2523,9 @@
             const drumSteps = recordedEvents.map(ev => ({ id: ev.id, step: Math.round(ev.time / stepDur) % TOTAL_STEPS }));
             const keySel = document.getElementById('keySelect');
             return {
-                app: 'BEAT_AND_CHORD_LAB', version: 2, bpm,
+                app: 'BEAT_AND_CHORD_LAB', version: 3, bpm,
                 key: keySel ? keySel.value : 'C', chordTone, isChordOctaveUp, strokePattern, cuttingPattern, isArpeggioEnabled, arpeggioPattern,
+                isAccompEnabled, accompTone, accompPattern, accompVolume,
                 chordBarsCount: TOTAL_CHORD_BARS, drumSteps,
                 chordBarsState: chordBarsState.slice(0, TOTAL_CHORD_BARS).map(bar => ({
                     divisions: bar.divisions, chords: [...bar.chords],
@@ -2419,10 +2587,24 @@
                             };
                         });
                     }
-                    if (data.chordTone && ['synth', 'piano', 'guitar'].includes(data.chordTone)) {
+                    if (data.chordTone && ['acoustic', 'electric'].includes(data.chordTone)) {
                         chordTone = data.chordTone;
                         document.getElementById('chordToneSelect').value = chordTone;
+                    } else {
+                        chordTone = 'acoustic';
+                        document.getElementById('chordToneSelect').value = chordTone;
                     }
+                    if (typeof data.isAccompEnabled === 'boolean') isAccompEnabled = data.isAccompEnabled;
+                    if (data.accompTone && ['synth', 'piano', 'brass', 'organ'].includes(data.accompTone)) accompTone = data.accompTone;
+                    if (data.accompPattern && ['A', 'B', 'C'].includes(data.accompPattern)) accompPattern = data.accompPattern;
+                    if (typeof data.accompVolume === 'number') {
+                        accompVolume = Math.max(0, Math.min(1, data.accompVolume));
+                        const avPct = Math.round(accompVolume * 100);
+                        document.getElementById('accompVolSlider').value = avPct;
+                        document.getElementById('accompVolVal').textContent = `${avPct}%`;
+                        if (accompGainNode) accompGainNode.gain.rampTo(accompVolume, 0.03);
+                    }
+                    updateAccompUI();
                     isChordOctaveUp = !!data.isChordOctaveUp;
                     updateChordOctaveButtonUI();
                     if (typeof data.strokePattern === 'string' && ['A', 'B', 'C'].includes(data.strokePattern)) {
@@ -2546,18 +2728,34 @@
                 { tick: 0, order: 1, bytes: [0xFF, 0x58, 0x04, 0x04, 0x02, 0x18, 0x08] }
             ];
             const drumEvents = [], stepDur = (60 / bpm) / 2, drumVel = Math.max(1, Math.min(127, Math.round(drumVolume * 110)));
-            const loopCount = Math.ceil(totalExportBars / TOTAL_BARS);
-            for (let loopIdx = 0; loopIdx < loopCount; loopIdx++) {
-                const baseTick = loopIdx * TOTAL_BARS * ticksPerBar;
-                recordedEvents.forEach(ev => {
-                    const note = GM_DRUM_NOTES[ev.id];
-                    if (note === undefined) return;
-                    const tick = baseTick + (Math.round(ev.time / stepDur) % TOTAL_STEPS) * ticksPerStep;
-                    drumEvents.push({ tick, order: 2, bytes: [0x99, note, drumVel] });
-                    drumEvents.push({ tick: tick + Math.round(ticksPerStep * 0.5), order: 1, bytes: [0x89, note, 0] });
-                });
+            // ドラム：小節ごとに個別編集(barDrumOverrides)を優先して出力
+            for (let b = 0; b < totalExportBars; b++) {
+                const barNum = b + 1;
+                const barTick = b * ticksPerBar;
+                const ov = barDrumOverrides[barNum];
+                if (Array.isArray(ov)) {
+                    ov.forEach(ev => {
+                        const note = GM_DRUM_NOTES[ev.id];
+                        if (note === undefined) return;
+                        const tick = barTick + (ev.step % STEPS_PER_BAR) * ticksPerStep;
+                        drumEvents.push({ tick, order: 2, bytes: [0x99, note, drumVel] });
+                        drumEvents.push({ tick: tick + Math.round(ticksPerStep * 0.5), order: 1, bytes: [0x89, note, 0] });
+                    });
+                } else {
+                    const baseBarIdx = b % TOTAL_BARS;
+                    recordedEvents.forEach(ev => {
+                        const gStep = Math.round(ev.time / stepDur) % TOTAL_STEPS;
+                        if (Math.floor(gStep / STEPS_PER_BAR) !== baseBarIdx) return;
+                        const note = GM_DRUM_NOTES[ev.id];
+                        if (note === undefined) return;
+                        const stepInBar = gStep % STEPS_PER_BAR;
+                        const tick = barTick + stepInBar * ticksPerStep;
+                        drumEvents.push({ tick, order: 2, bytes: [0x99, note, drumVel] });
+                        drumEvents.push({ tick: tick + Math.round(ticksPerStep * 0.5), order: 1, bytes: [0x89, note, 0] });
+                    });
+                }
             }
-            const chordProg = chordTone === 'piano' ? 0 : (chordTone === 'guitar' ? 25 : 89);
+            const chordProg = chordTone === 'electric' ? 27 : 25;
             const chordVel = Math.max(1, Math.min(127, Math.round(chordVolume * 100)));
             const chordEvents = [{ tick: 0, order: 0, bytes: [0xC0, chordProg] }];
             const bassVel = Math.max(1, Math.min(127, Math.round(bassVolume * 105)));
@@ -2565,10 +2763,21 @@
             const soloProgMap = { synth: 81, piano: 0, organ: 16, harmonica: 22, flute: 73 };
             const soloEventsMidi = [{ tick: 0, order: 0, bytes: [0xC2, soloProgMap[soloTone] || 81] }];
 
+            // 伴奏トラック（Ch.4 / 0xC3, 0x93, 0x83）
+            const accompProgMap = { synth: 89, piano: 0, brass: 61, organ: 16 };
+            const accompVel = Math.max(1, Math.min(127, Math.round(accompVolume * 95)));
+            const accompEventsMidi = [{ tick: 0, order: 0, bytes: [0xC3, accompProgMap[accompTone] !== undefined ? accompProgMap[accompTone] : 89] }];
+
+            // ストリングストラック（Ch.5 / 0xC4, 0x94, 0x84, GM 48: String Ensemble 1）
+            const stringsVel = Math.max(1, Math.min(127, Math.round(stringsVolume * 95)));
+            const stringsEventsMidi = [{ tick: 0, order: 0, bytes: [0xC4, 48] }];
+            let hasStringsNotes = false;
+
             for (let b = 0; b < totalExportBars; b++) {
                 const st = chordBarsState[b];
                 if (!st) continue;
                 const barTick = b * ticksPerBar, div = st.divisions || 1, slotTicks = ticksPerBar / div;
+                const isStringsBar = stringsBars.has(b + 1);
                 for (let s = 0; s < div; s++) {
                     const chordName = st.chords[s] ? st.chords[s].trim() : '';
                     if (!chordName) continue;
@@ -2614,6 +2823,38 @@
                             chordEvents.push({ tick: endTick, order: 1, bytes: [0x80, n, 0] });
                         });
                     }
+
+                    // 伴奏のMIDI出力（A: 白玉, B: 4つ打ち, C: 裏打ち）
+                    if (isAccompEnabled && notes.length > 0) {
+                        if (accompPattern === 'A') {
+                            notes.forEach(n => {
+                                accompEventsMidi.push({ tick: startTick, order: 2, bytes: [0x93, n, accompVel] });
+                                accompEventsMidi.push({ tick: endTick, order: 1, bytes: [0x83, n, 0] });
+                            });
+                        } else {
+                            const stepsInSlot = Math.max(1, Math.round(slotTicks / ticksPerStep));
+                            for (let stp = 0; stp < stepsInSlot; stp++) {
+                                const hit = (accompPattern === 'B') ? (stp % 2 === 0) : (stp === 1 || stp === 3 || stp === 5 || stp === 7);
+                                if (!hit) continue;
+                                const t0 = startTick + stp * ticksPerStep;
+                                notes.forEach(n => {
+                                    accompEventsMidi.push({ tick: t0, order: 2, bytes: [0x93, n, accompVel] });
+                                    accompEventsMidi.push({ tick: t0 + Math.round(ticksPerStep * 0.85), order: 1, bytes: [0x83, n, 0] });
+                                });
+                            }
+                        }
+                    }
+
+                    // ストリングスのMIDI出力（オクターブシフト反映）
+                    if (isStringsBar && notes.length > 0) {
+                        hasStringsNotes = true;
+                        notes.forEach(n => {
+                            const strNote = Math.min(127, n + 12 * stringsOctaveShift);
+                            stringsEventsMidi.push({ tick: startTick, order: 2, bytes: [0x94, strNote, stringsVel] });
+                            stringsEventsMidi.push({ tick: endTick, order: 1, bytes: [0x84, strNote, 0] });
+                        });
+                    }
+
                     if (isBassEnabled) {
                         const rootMidi = getBassRootMidi(chordName);
                         if (rootMidi !== null) {
@@ -2645,6 +2886,8 @@
             });
 
             const tracks = [tempoEvents, drumEvents, chordEvents];
+            if (isAccompEnabled && accompEventsMidi.length > 1) tracks.push(accompEventsMidi);
+            if (hasStringsNotes) tracks.push(stringsEventsMidi);
             if (isBassEnabled) tracks.push(bassEvents);
             if (soloEvents.length > 0) tracks.push(soloEventsMidi);
             const numTracks = tracks.length;
@@ -3322,10 +3565,11 @@
                 }
             }
             document.getElementById('chordView').classList.toggle('hidden', mode !== 'chord');
+            document.getElementById('accompView').classList.toggle('hidden', mode !== 'accomp');
             document.getElementById('chordGuideView').classList.toggle('hidden', mode !== 'guide');
             document.getElementById('soloKeyboardView').classList.toggle('hidden', mode !== 'solo');
             document.getElementById('manualView').classList.toggle('hidden', mode !== 'manual');
-            document.getElementById('drumPresetsSection').classList.toggle('hidden', mode === 'guide' || mode === 'solo' || mode === 'manual');
+            document.getElementById('drumPresetsSection').classList.toggle('hidden', mode === 'guide' || mode === 'solo' || mode === 'manual' || mode === 'accomp');
             document.querySelectorAll('.view-tab-btn').forEach(tab => {
                 tab.className = tab.dataset.view === mode
                     ? 'view-tab-btn px-2.5 py-1 text-[11px] font-bold bg-amber-500 text-zinc-950 border-l first:border-l-0 border-zinc-700 transition cursor-pointer'
@@ -3576,7 +3820,7 @@
             if (barLabel) {
                 if (activeStep >= 0) {
                     const stepInBar = (activeStep % STEPS_PER_BAR) + 1;
-                    barLabel.textContent = `Bar ${currentPlayingBar} (${stepInBar}/8)`;
+                    barLabel.textContent = `再生中: ${currentPlayingBar}小節目 (${stepInBar}/8)`;
                     barLabel.className = 'text-[10px] font-bold text-emerald-400';
                 } else {
                     barLabel.textContent = '待機中';
@@ -3585,187 +3829,172 @@
             }
         }
 
-        function buildDrumBarPanel() {
+        function renderDrumBarPanel() {
             const grid = document.getElementById('drumBarGrid');
             if (!grid) return;
             grid.innerHTML = '';
+            const stepDur = (60 / bpm) / 2;
+            const stepSet = new Set(recordedEvents.map(ev => Math.round(ev.time / stepDur) % TOTAL_STEPS));
+
             for (let b = 0; b < TOTAL_BARS; b++) {
-                const card = document.createElement('div');
-                card.className = 'bg-zinc-950 border border-zinc-800 rounded-xl p-1.5 flex flex-col gap-1';
-                card.innerHTML = `<div class="text-[9px] font-bold text-amber-400/90 text-center">Bar ${b + 1}</div>`;
-                const strip = document.createElement('div');
-                strip.className = 'grid grid-cols-8 gap-[2px] h-3';
-                for (let st = 0; st < STEPS_PER_BAR; st++) {
-                    const globalStep = b * STEPS_PER_BAR + st;
+                const barCard = document.createElement('div');
+                barCard.className = 'bg-zinc-950 border border-zinc-800 rounded-xl p-2 flex flex-col gap-1.5';
+                const header = document.createElement('div');
+                header.className = 'flex items-center justify-between text-[10px] font-bold text-zinc-300';
+                header.innerHTML = `<span>BAR ${b + 1}</span><span class="text-zinc-500">1〜8</span>`;
+                barCard.appendChild(header);
+
+                const stepsRow = document.createElement('div');
+                stepsRow.className = 'grid grid-cols-8 gap-1';
+                for (let s = 0; s < STEPS_PER_BAR; s++) {
+                    const globalStep = b * STEPS_PER_BAR + s;
+                    const hasHit = stepSet.has(globalStep);
                     const dot = document.createElement('div');
                     dot.dataset.step = globalStep;
-                    dot.className = `drum-bar-step rounded-[2px] transition-colors ${st % 2 === 0 ? 'bg-zinc-800' : 'bg-zinc-900 border border-zinc-800'}`;
-                    strip.appendChild(dot);
+                    dot.className = `drum-bar-step h-5 rounded-md transition ${hasHit ? 'bg-amber-400/90' : (s % 2 === 0 ? 'bg-zinc-800' : 'bg-zinc-900 border border-zinc-800')}`;
+                    dot.title = `Bar ${b + 1} - Step ${s + 1}`;
+                    stepsRow.appendChild(dot);
                 }
-                card.appendChild(strip);
-                grid.appendChild(card);
+                barCard.appendChild(stepsRow);
+                grid.appendChild(barCard);
             }
         }
 
-        function renderDrumBarPanel() {
-            const stepDur = (60 / bpm) / 2;
-            const activeSteps = new Set(recordedEvents.map(ev => Math.round(ev.time / stepDur) % TOTAL_STEPS));
-            document.querySelectorAll('.drum-bar-step').forEach(dot => {
-                const st = parseInt(dot.dataset.step, 10);
-                const hasHit = activeSteps.has(st);
-                dot.classList.toggle('bg-amber-400/80', hasHit);
-                if (hasHit) {
-                    dot.classList.remove('bg-zinc-800', 'bg-zinc-900');
-                } else {
-                    if (st % 2 === 0) {
-                        dot.classList.add('bg-zinc-800');
-                        dot.classList.remove('bg-zinc-900');
-                    } else {
-                        dot.classList.add('bg-zinc-900');
-                        dot.classList.remove('bg-zinc-800');
-                    }
-                }
-            });
-        }
+        let isBrushMode = false;
+        let isDragging = false;
+        let dragMode = true;
+        let dragUndoPushed = false;
+        document.getElementById('brushBtn').addEventListener('click', () => {
+            isBrushMode = !isBrushMode;
+            const btn = document.getElementById('brushBtn');
+            btn.innerHTML = isBrushMode ? '<span>🖌 筆モード ON</span>' : '<span>🖌 筆モード OFF</span>';
+            btn.className = isBrushMode ? 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-500 text-zinc-950 border border-amber-300 transition flex items-center gap-1 cursor-pointer' : 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-zinc-800 text-zinc-400 border border-zinc-700 transition flex items-center gap-1 cursor-pointer';
+        });
+        window.addEventListener('pointerup', () => { isDragging = false; dragUndoPushed = false; });
+        window.addEventListener('pointercancel', () => { isDragging = false; dragUndoPushed = false; });
 
-        let isBrushMode = false, isBrushing = false;
-        function toggleSequenceCell(id, step, forceOn = false, skipUndo = false) {
-            // ドラム画面で特定小節を選択中の場合は、その小節の個別パターンを編集
-            if (editingDrumBar !== null && currentViewMode === 'drum') {
-                const targetBarInLoop = (editingDrumBar - 1) % TOTAL_BARS;
-                const clickedBarInLoop = Math.floor(step / STEPS_PER_BAR);
-                // 選択中の小節に対応するBAR以外をクリックした場合は基本4小節ではなく、そのクリック位置のステップを編集対象小節に適用する
-                if (clickedBarInLoop !== targetBarInLoop) {
-                    editingDrumBar = Math.floor((editingDrumBar - 1) / TOTAL_BARS) * TOTAL_BARS + clickedBarInLoop + 1;
-                }
-                const stepInBar = step % STEPS_PER_BAR;
-                if (!Array.isArray(barDrumOverrides[editingDrumBar])) {
-                    // 初回編集時は基本4小節の該当小節パターンをコピーして開始
-                    const stepDur = (60 / bpm) / 2;
-                    const baseBarIdx = (editingDrumBar - 1) % TOTAL_BARS;
-                    barDrumOverrides[editingDrumBar] = recordedEvents
+        function setStepState(instId, stepIndex, shouldEnable) {
+            const stepDur = (60 / bpm) / 2;
+            const barInLoop = Math.floor(stepIndex / STEPS_PER_BAR);
+            const stepInBar = stepIndex % STEPS_PER_BAR;
+
+            if (editingDrumBar !== null && editingDrumBar >= 1) {
+                const targetBar = editingDrumBar;
+                if (!Array.isArray(barDrumOverrides[targetBar])) {
+                    const baseBarIdx = (targetBar - 1) % TOTAL_BARS;
+                    barDrumOverrides[targetBar] = recordedEvents
                         .map(ev => ({ id: ev.id, globalStep: Math.round(ev.time / stepDur) % TOTAL_STEPS }))
                         .filter(ev => Math.floor(ev.globalStep / STEPS_PER_BAR) === baseBarIdx)
                         .map(ev => ({ id: ev.id, step: ev.globalStep % STEPS_PER_BAR }));
                 }
-                const list = barDrumOverrides[editingDrumBar];
-                const idx = list.findIndex(ev => ev.id === id && ev.step === stepInBar);
-                if (idx !== -1) {
-                    if (!forceOn) { if (!skipUndo) pushUndoState(); list.splice(idx, 1); }
-                } else {
-                    if (!skipUndo) pushUndoState();
-                    list.push({ id, step: stepInBar });
+                const list = barDrumOverrides[targetBar];
+                const idx = list.findIndex(ev => ev.id === instId && ev.step === stepInBar);
+                if (shouldEnable && idx === -1) {
+                    if (!dragUndoPushed) { pushUndoState(); dragUndoPushed = true; }
+                    list.push({ id: instId, step: stepInBar });
                     if (Tone.context.state !== 'running') Tone.start();
-                    initAudio();
-                    playDrum(id);
+                    initAudio(); playDrum(instId);
+                } else if (!shouldEnable && idx !== -1) {
+                    if (!dragUndoPushed) { pushUndoState(); dragUndoPushed = true; }
+                    list.splice(idx, 1);
                 }
                 renderSequenceGrid();
                 renderDrumChordStatusGrid();
                 return;
             }
 
-            const stepDur = (60 / bpm) / 2;
-            const existingIdx = recordedEvents.findIndex(ev => ev.id === id && (Math.round(ev.time / stepDur) % TOTAL_STEPS) === step);
-            if (existingIdx !== -1) { if (!forceOn) { if (!skipUndo) pushUndoState(); recordedEvents.splice(existingIdx, 1); } }
-            else { if (!skipUndo) pushUndoState(); recordedEvents.push({ id, time: step * stepDur }); recordedEvents.sort((a, b) => a.time - b.time); if (Tone.context.state !== 'running') Tone.start(); initAudio(); playDrum(id); }
+            const targetTime = stepIndex * stepDur;
+            const existingIdx = recordedEvents.findIndex(ev => ev.id === instId && Math.round(ev.time / stepDur) % TOTAL_STEPS === stepIndex);
+            if (shouldEnable && existingIdx === -1) {
+                if (!dragUndoPushed) { pushUndoState(); dragUndoPushed = true; }
+                recordedEvents.push({ id: instId, time: targetTime });
+                recordedEvents.sort((a, b) => a.time - b.time);
+                if (Tone.context.state !== 'running') Tone.start();
+                initAudio(); playDrum(instId);
+            } else if (!shouldEnable && existingIdx !== -1) {
+                if (!dragUndoPushed) { pushUndoState(); dragUndoPushed = true; }
+                recordedEvents.splice(existingIdx, 1);
+            }
             renderSequenceGrid();
         }
-        function buildSequenceGrid() {
+
+        function renderSequenceGrid() {
             const grid = document.getElementById('sequenceGrid');
+            if (!grid) return;
             grid.innerHTML = '';
-            const headerRow = document.createElement('div'); headerRow.className = 'flex items-center gap-1';
-            headerRow.innerHTML = '<div class="w-16 shrink-0 text-[9px] font-bold text-zinc-500 text-right pr-1">BAR</div>';
-            const stepsHeader = document.createElement('div'); stepsHeader.className = 'flex-1 grid gap-0.5'; stepsHeader.style.gridTemplateColumns = `repeat(${TOTAL_STEPS}, minmax(0, 1fr))`;
+            const blockIndex = (loopState === 'playing' || loopState === 'recording')
+                ? Math.floor((Math.max(1, currentPlayingBar) - 1) / TOTAL_BARS)
+                : 0;
+            const blockStartBar = blockIndex * TOTAL_BARS + 1;
+            const headerRow = document.createElement('div');
+            headerRow.className = 'flex items-center gap-1 mb-0.5';
+            const labelSpace = document.createElement('div');
+            labelSpace.className = 'w-16 shrink-0 text-[9px] font-bold text-amber-300 text-right pr-1';
+            labelSpace.textContent = editingDrumBar !== null
+                ? `${editingDrumBar}小節 編集中`
+                : `BAR ${blockStartBar}〜${blockStartBar + TOTAL_BARS - 1}`;
+            headerRow.appendChild(labelSpace);
+            const barHeaders = document.createElement('div');
+            barHeaders.className = 'flex-1 grid gap-0.5';
+            barHeaders.style.gridTemplateColumns = `repeat(${TOTAL_STEPS}, minmax(0, 1fr))`;
             for (let s = 0; s < TOTAL_STEPS; s++) {
                 const h = document.createElement('div');
-                h.className = `seq-bar-header text-[9px] text-center font-bold ${s % STEPS_PER_BAR === 0 ? 'text-amber-400' : 'text-zinc-600'}`;
-                h.dataset.barOffset = Math.floor(s / STEPS_PER_BAR);
-                h.textContent = s % STEPS_PER_BAR === 0 ? `${Math.floor(s / STEPS_PER_BAR) + 1}` : (s % 2 === 0 ? '・' : '');
-                stepsHeader.appendChild(h);
+                h.className = 'text-center text-[8px] font-bold ' + (s % STEPS_PER_BAR === 0 ? 'text-amber-400' : 'text-zinc-600');
+                const barNum = blockStartBar + Math.floor(s / STEPS_PER_BAR);
+                h.textContent = s % STEPS_PER_BAR === 0 ? `${barNum}` : (s % 2 === 0 ? '·' : '');
+                barHeaders.appendChild(h);
             }
-            headerRow.appendChild(stepsHeader); grid.appendChild(headerRow);
+            headerRow.appendChild(barHeaders); grid.appendChild(headerRow);
+
+            const stepDur = (60 / bpm) / 2;
+            const activeMap = new Set(recordedEvents.map(ev => `${ev.id}-${Math.round(ev.time / stepDur) % TOTAL_STEPS}`));
             KIT.forEach(item => {
-                const row = document.createElement('div'); row.className = 'flex items-center gap-1';
-                const label = document.createElement('button'); label.type = 'button';
-                label.className = 'w-16 shrink-0 text-[9px] font-bold text-zinc-300 hover:text-amber-300 text-right pr-1 truncate cursor-pointer';
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-1';
+                const label = document.createElement('div');
+                label.className = 'w-16 shrink-0 text-[9px] font-bold text-zinc-400 truncate text-right pr-1';
                 label.textContent = item.name;
-                label.addEventListener('click', () => { const el = document.getElementById(`drum-${item.id}`); if (el) triggerHit(item.id, el); });
                 row.appendChild(label);
-                const cellsWrap = document.createElement('div'); cellsWrap.className = 'flex-1 grid gap-0.5'; cellsWrap.style.gridTemplateColumns = `repeat(${TOTAL_STEPS}, minmax(0, 1fr))`;
+                const cellsWrap = document.createElement('div');
+                cellsWrap.className = 'flex-1 grid gap-0.5';
+                cellsWrap.style.gridTemplateColumns = `repeat(${TOTAL_STEPS}, minmax(0, 1fr))`;
                 for (let s = 0; s < TOTAL_STEPS; s++) {
-                    const cell = document.createElement('button'); cell.type = 'button'; cell.dataset.id = item.id; cell.dataset.step = s;
-                    cell.className = 'seq-cell h-5 rounded-sm border bg-zinc-950 border-zinc-800 transition-colors cursor-pointer';
-                    cell.addEventListener('pointerdown', (e) => { e.preventDefault(); if (isBrushMode) { isBrushing = true; pushUndoState(); toggleSequenceCell(item.id, s, true, true); } else toggleSequenceCell(item.id, s, false, false); });
-                    cell.addEventListener('pointerenter', () => { if (isBrushMode && isBrushing) toggleSequenceCell(item.id, s, true, true); });
+                    const barNum = blockStartBar + Math.floor(s / STEPS_PER_BAR);
+                    const stepInBar = s % STEPS_PER_BAR;
+                    const ov = barDrumOverrides[barNum];
+                    const isActive = (editingDrumBar !== null && barNum === editingDrumBar && Array.isArray(ov))
+                        ? ov.some(ev => ev.id === item.id && ev.step === stepInBar)
+                        : activeMap.has(`${item.id}-${s}`);
+                    const cell = document.createElement('button');
+                    cell.type = 'button'; cell.dataset.step = s;
+                    cell.className = `seq-cell h-4 rounded-sm transition cursor-pointer ${s % STEPS_PER_BAR === 0 ? 'border-l border-zinc-600' : ''} ${isActive ? (item.type === 'cymbal' ? 'bg-amber-400' : (item.type === 'kick-drum' ? 'bg-emerald-400' : 'bg-rose-400')) : 'bg-zinc-800/80 hover:bg-zinc-700'}`;
+                    cell.addEventListener('pointerdown', (e) => {
+                        e.preventDefault(); dragUndoPushed = false;
+                        if (isBrushMode) { isDragging = true; dragMode = !isActive; setStepState(item.id, s, dragMode); }
+                        else setStepState(item.id, s, !isActive);
+                    });
+                    cell.addEventListener('pointerenter', () => { if (isBrushMode && isDragging) setStepState(item.id, s, dragMode); });
                     cellsWrap.appendChild(cell);
                 }
                 row.appendChild(cellsWrap); grid.appendChild(row);
             });
-            window.addEventListener('pointerup', () => { isBrushing = false; });
-            document.getElementById('brushBtn').addEventListener('click', () => {
-                isBrushMode = !isBrushMode;
-                const bb = document.getElementById('brushBtn');
-                bb.innerHTML = isBrushMode ? '<span>🖌 筆モード ON</span>' : '<span>🖌 筆モード OFF</span>';
-                bb.className = isBrushMode ? 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400 transition flex items-center gap-1 cursor-pointer' : 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-zinc-800 text-zinc-400 border border-zinc-700 transition flex items-center gap-1 cursor-pointer';
-            });
-        }
-        function renderSequenceGrid() {
-            const stepDur = (60 / bpm) / 2;
-            const isPlaying = (loopState === 'playing' || loopState === 'recording');
-            const isEditingBar = editingDrumBar !== null && currentViewMode === 'drum' && !isPlaying;
-            const blockStartBar = isPlaying
-                ? Math.floor((currentPlayingBar - 1) / TOTAL_BARS) * TOTAL_BARS + 1
-                : (isEditingBar ? Math.floor((editingDrumBar - 1) / TOTAL_BARS) * TOTAL_BARS + 1 : 1);
-
-            document.querySelectorAll('.seq-bar-header').forEach(h => {
-                if (h.textContent === '・' || h.textContent === '') return;
-                const offset = parseInt(h.dataset.barOffset, 10) || 0;
-                h.textContent = `${blockStartBar + offset}`;
-            });
-
-            const targetBarInLoop = isEditingBar ? ((editingDrumBar - 1) % TOTAL_BARS) : -1;
-            const baseActiveMap = new Set(recordedEvents.map(ev => `${ev.id}-${Math.round(ev.time / stepDur) % TOTAL_STEPS}`));
-
-            document.querySelectorAll('.seq-cell').forEach(cell => {
-                const stepNum = parseInt(cell.dataset.step, 10);
-                const barInLoop = Math.floor(stepNum / STEPS_PER_BAR);
-                const stepInBar = stepNum % STEPS_PER_BAR;
-                const actualBar = blockStartBar + barInLoop;
-                const isBarStart = stepInBar === 0;
-                const isTargetBar = isEditingBar && barInLoop === targetBarInLoop;
-                const ov = barDrumOverrides[actualBar];
-                const hasOv = Array.isArray(ov);
-
-                const isActive = hasOv
-                    ? ov.some(ev => ev.id === cell.dataset.id && ev.step === stepInBar)
-                    : baseActiveMap.has(`${cell.dataset.id}-${stepNum}`);
-
-                cell.classList.remove('bg-amber-400', 'border-amber-300', 'bg-sky-400', 'border-sky-300', 'bg-zinc-800/80', 'border-zinc-700', 'bg-zinc-950', 'border-zinc-800', 'opacity-25', 'opacity-60');
-
-                if (isActive) {
-                    if (isTargetBar || (isPlaying && hasOv)) {
-                        cell.classList.add('bg-sky-400', 'border-sky-300');
-                    } else {
-                        cell.classList.add('bg-amber-400', 'border-amber-300');
-                        if (isEditingBar) cell.classList.add('opacity-60');
-                    }
-                } else if (isBarStart) {
-                    cell.classList.add('bg-zinc-800/80', 'border-zinc-700');
-                    if (isEditingBar && !isTargetBar) cell.classList.add('opacity-60');
-                } else {
-                    cell.classList.add('bg-zinc-950', 'border-zinc-800');
-                    if (isEditingBar && !isTargetBar) cell.classList.add('opacity-60');
-                }
-            });
             renderDrumBarPanel();
         }
 
-        window.addEventListener('load', () => {
-            buildKit(); buildDrumBarPanel(); buildSequenceGrid(); renderSequenceGrid(); renderDrumPresets();
-            buildChordBars(); renderKeyChords('C'); updateActiveBarUI();
-            buildSoloBars(); updateUndoButtonUI(); updateSoloOctaveUI();
-            updateSoloToolButtons(); updateSoloNoteBadge(); applyViewMode('chord');
-        });
+        const PRESET_KEY_1 = 'finger_drum_preset_1';
+        const DEFAULT_PRESET_1 = { bpm: 120, steps: [...Array.from({ length: TOTAL_STEPS }, (_, s) => ({ id: 'hh_close', step: s })), ...[2, 6, 10, 14, 18, 22, 26, 30].map(step => ({ id: 'snare', step })), ...[0, 4, 8, 12, 16, 20, 24, 28, 31].map(step => ({ id: 'kick', step })), { id: 'crash', step: 0 }] };
+
+        // 初期描画
+        buildKit();
+        renderSequenceGrid();
+        renderDrumPresets();
+        renderKeyChords('C');
+        buildChordBars();
+        updateActiveBarUI();
+        buildSoloBars();
+        updateSoloOctaveUI();
+        updateAccompUI();
+        applyViewMode('chord');
     </script>
 </body>
 </html>
